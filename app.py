@@ -463,8 +463,11 @@ ai_avatar_url = (
     if is_harmony_mode
     else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
+official_logo_path = Path(__file__).with_name("official_logo.jpg")
+if not official_logo_path.is_file():
+    official_logo_path = Path(__file__).with_name("New Project-6-7.jpg.jpeg")
 official_logo_data_url = "data:image/jpeg;base64," + base64.b64encode(
-    Path(__file__).with_name("official_logo.jpg").read_bytes()
+    official_logo_path.read_bytes()
 ).decode("ascii")
 
 st.html(
