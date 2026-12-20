@@ -149,7 +149,7 @@ st.set_page_config(
     page_icon=str(official_logo_path),
     layout="wide",
 )
-st.logo(str(official_logo_path), size=48)
+st.logo(str(official_logo_path), size=64, icon_size=64)
 
 if "ui_language" not in st.session_state:
     st.session_state.ui_language = "English"
