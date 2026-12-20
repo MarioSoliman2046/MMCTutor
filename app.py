@@ -136,10 +136,20 @@ Current exercise context (may be empty):
     return answer
 
 
+logo_directory = Path(__file__).parent
+logo_candidates = (
+    logo_directory / "official_logo.jpg",
+    logo_directory / "New Project-6-7.jpg.jpeg",
+)
+official_logo_path = next(
+    (path for path in logo_candidates if path.is_file()), logo_candidates[-1]
+)
 st.set_page_config(
     page_title="MMCTutor",
+    page_icon=str(official_logo_path),
     layout="wide",
 )
+st.logo(str(official_logo_path), size=48)
 
 if "ui_language" not in st.session_state:
     st.session_state.ui_language = "English"
@@ -463,11 +473,6 @@ ai_avatar_url = (
     if is_harmony_mode
     else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
-official_logo_url = (
-    "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/"
-    "main/New%20Project-6-7.jpg.jpeg"
-)
-
 st.html(
     """
     <style>
@@ -483,17 +488,6 @@ st.html(
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
       body, [data-testid="stAppViewContainer"] { direction: ltr; }
-      .mmctutor-top-logo {
-        position: fixed; top: 0; left: 0; z-index: 10020;
-        width: 184px; height: 92px; padding: 4px 12px;
-        display: flex; align-items: center; justify-content: flex-start;
-        box-sizing: border-box; background: #111111;
-        border-radius: 0 0 10px 0;
-      }
-      .mmctutor-top-logo img {
-        display: block; width: 160px; height: 84px;
-        object-fit: contain; background: #ffffff; border-radius: 4px;
-      }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
       [data-testid="stWidgetLabel"],
@@ -696,21 +690,12 @@ st.html(
           top: 72px; right: 10px; width: calc(100vw - 20px);
           max-height: min(72vh, 620px); padding: .65rem .75rem .8rem;
         }
-        .mmctutor-top-logo {
-          width: 112px; height: 64px; padding: 3px 6px;
-          border-radius: 0 0 8px 0;
-        }
-        .mmctutor-top-logo img { width: 100px; height: 58px; }
       }
     </style>
-    <div class="mmctutor-top-logo">
-      <img src="__OFFICIAL_LOGO_URL__" alt="Official app logo" />
-    </div>
     """.replace("__TEXT_DIRECTION__", "rtl" if IS_ARABIC else "ltr")
     .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
     .replace("__BACKGROUND_IMAGE__", background_image)
-    .replace("__AI_AVATAR__", ai_avatar_url)
-    .replace("__OFFICIAL_LOGO_URL__", official_logo_url),
+    .replace("__AI_AVATAR__", ai_avatar_url),
 )
 
 PITCH_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
