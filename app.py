@@ -146,8 +146,6 @@ if "ui_language" not in st.session_state:
 if "tutor_mode" not in st.session_state:
     st.session_state.tutor_mode = "Harmony"
 
-st.markdown('<div class="app-brand">MMCTutor</div>', unsafe_allow_html=True)
-
 if st.session_state.ui_language == "English":
     _, ai_column, mode_column, language_column = st.columns([7, 1, 2, 1])
 else:
@@ -465,6 +463,9 @@ ai_avatar_url = (
     if is_harmony_mode
     else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
+official_logo_data_url = "data:image/jpeg;base64," + base64.b64encode(
+    Path(__file__).with_name("official_logo.jpg").read_bytes()
+).decode("ascii")
 
 st.html(
     """
@@ -481,10 +482,16 @@ st.html(
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
       body, [data-testid="stAppViewContainer"] { direction: ltr; }
-      .app-brand {
-        direction: ltr !important; text-align: left !important;
-        color: #102a43; font-size: 1.05rem; font-weight: 800;
-        letter-spacing: .03em; line-height: 1.2; margin: 0 0 .65rem;
+      .mmctutor-top-logo {
+        position: fixed; top: 0; left: 0; z-index: 10020;
+        width: 184px; height: 92px; padding: 4px 12px;
+        display: flex; align-items: center; justify-content: flex-start;
+        box-sizing: border-box; background: #111111;
+        border-radius: 0 0 10px 0;
+      }
+      .mmctutor-top-logo img {
+        display: block; width: 160px; height: 84px;
+        object-fit: contain; background: #ffffff; border-radius: 4px;
       }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
@@ -646,7 +653,7 @@ st.html(
         [data-testid="stAppViewContainer"] { overflow-x: hidden; }
         .stApp {
           background-image:
-            linear-gradient(rgba(248,250,252,.84), rgba(248,250,252,.84)),
+          linear-gradient(rgba(248,250,252,.84), rgba(248,250,252,.84)),
             url('__BACKGROUND_IMAGE__');
           background-attachment: scroll;
           background-size: cover, auto 100vh;
@@ -688,12 +695,21 @@ st.html(
           top: 72px; right: 10px; width: calc(100vw - 20px);
           max-height: min(72vh, 620px); padding: .65rem .75rem .8rem;
         }
+        .mmctutor-top-logo {
+          width: 112px; height: 64px; padding: 3px 6px;
+          border-radius: 0 0 8px 0;
+        }
+        .mmctutor-top-logo img { width: 100px; height: 58px; }
       }
     </style>
+    <div class="mmctutor-top-logo">
+      <img src="__OFFICIAL_LOGO_DATA_URL__" alt="MMCTutor official logo" />
+    </div>
     """.replace("__TEXT_DIRECTION__", "rtl" if IS_ARABIC else "ltr")
     .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
     .replace("__BACKGROUND_IMAGE__", background_image)
-    .replace("__AI_AVATAR__", ai_avatar_url),
+    .replace("__AI_AVATAR__", ai_avatar_url)
+    .replace("__OFFICIAL_LOGO_DATA_URL__", official_logo_data_url),
 )
 
 PITCH_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
