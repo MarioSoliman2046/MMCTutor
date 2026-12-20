@@ -141,12 +141,17 @@ logo_candidates = (
     logo_directory / "official_logo.jpg",
     logo_directory / "New Project-6-7.jpg.jpeg",
 )
-official_logo_path = next(
-    (path for path in logo_candidates if path.is_file()), logo_candidates[-1]
+official_logo_file = next(
+    (path for path in logo_candidates if path.is_file()), None
+)
+official_logo_source = (
+    str(official_logo_file)
+    if official_logo_file
+    else "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/main/official_logo.jpg"
 )
 st.set_page_config(
     page_title="MMCTutor",
-    page_icon=str(official_logo_path),
+    page_icon=official_logo_source,
     layout="wide",
 )
 if "ui_language" not in st.session_state:
@@ -164,7 +169,7 @@ else:
     )
 
 with logo_column:
-    st.image(str(official_logo_path), width=200)
+    st.image(official_logo_source, width=200)
 
 with ai_column:
     ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
