@@ -149,17 +149,22 @@ st.set_page_config(
     page_icon=str(official_logo_path),
     layout="wide",
 )
-st.logo(str(official_logo_path), size=64, icon_size=64)
-
 if "ui_language" not in st.session_state:
     st.session_state.ui_language = "English"
 if "tutor_mode" not in st.session_state:
     st.session_state.tutor_mode = "Harmony"
 
 if st.session_state.ui_language == "English":
-    _, ai_column, mode_column, language_column = st.columns([7, 1, 2, 1])
+    logo_column, _, ai_column, mode_column, language_column = st.columns(
+        [2, 5, 1, 2, 1]
+    )
 else:
-    language_column, mode_column, ai_column, _ = st.columns([1, 2, 1, 7])
+    language_column, mode_column, ai_column, _, logo_column = st.columns(
+        [1, 2, 1, 5, 2]
+    )
+
+with logo_column:
+    st.image(str(official_logo_path), width=200)
 
 with ai_column:
     ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
