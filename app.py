@@ -463,12 +463,10 @@ ai_avatar_url = (
     if is_harmony_mode
     else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
-official_logo_path = Path(__file__).with_name("official_logo.jpg")
-if not official_logo_path.is_file():
-    official_logo_path = Path(__file__).with_name("New Project-6-7.jpg.jpeg")
-official_logo_data_url = "data:image/jpeg;base64," + base64.b64encode(
-    official_logo_path.read_bytes()
-).decode("ascii")
+official_logo_url = (
+    "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/"
+    "main/New%20Project-6-7.jpg.jpeg"
+)
 
 st.html(
     """
@@ -706,13 +704,13 @@ st.html(
       }
     </style>
     <div class="mmctutor-top-logo">
-      <img src="__OFFICIAL_LOGO_DATA_URL__" alt="MMCTutor official logo" />
+      <img src="__OFFICIAL_LOGO_URL__" alt="Official app logo" />
     </div>
     """.replace("__TEXT_DIRECTION__", "rtl" if IS_ARABIC else "ltr")
     .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
     .replace("__BACKGROUND_IMAGE__", background_image)
     .replace("__AI_AVATAR__", ai_avatar_url)
-    .replace("__OFFICIAL_LOGO_DATA_URL__", official_logo_data_url),
+    .replace("__OFFICIAL_LOGO_URL__", official_logo_url),
 )
 
 PITCH_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
