@@ -138,6 +138,7 @@ Current exercise context (may be empty):
 
 logo_directory = Path(__file__).parent
 logo_candidates = (
+    logo_directory / "official_logo_highres.png",
     logo_directory / "official_logo.jpg",
     logo_directory / "New Project-6-7.jpg.jpeg",
 )
@@ -147,8 +148,16 @@ official_logo_file = next(
 official_logo_source = (
     str(official_logo_file)
     if official_logo_file
-    else "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/main/official_logo.jpg"
+    else "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/main/official_logo_highres.png"
 )
+if official_logo_file:
+    logo_mime_type = (
+        "image/png" if official_logo_file.suffix.lower() == ".png" else "image/jpeg"
+    )
+    logo_image_data = base64.b64encode(official_logo_file.read_bytes()).decode("ascii")
+    logo_image_source = f"data:{logo_mime_type};base64,{logo_image_data}"
+else:
+    logo_image_source = official_logo_source
 st.set_page_config(
     page_title="MMCTutor",
     page_icon=official_logo_source,
@@ -169,7 +178,11 @@ else:
     )
 
 with logo_column:
-    st.image(official_logo_source, width=200)
+    st.markdown(
+        f'<img src="{logo_image_source}" alt="MMCTutor logo" '
+        'style="display:block;width:200px;max-width:100%;height:auto;">',
+        unsafe_allow_html=True,
+    )
 
 with ai_column:
     ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
