@@ -334,6 +334,8 @@ TEXT = {
         "harmony_cadence_half": "The phrase ends on V, which may form a half cadence.",
         "harmony_cadence_plagal": "The ending may be a plagal cadence (IV–I).",
         "harmony_cadence_deceptive": "The ending may be a deceptive progression (V–vi).",
+        "harmony_cadence_label": "Cadence type",
+        "harmony_cadence_none": "No clear cadence was identified.",
         "harmony_report_note": "This is an initial classroom-style check. Confirm the key and extracted notes; the analyzer does not yet cover every chromatic chord or exception.",
         "harmony_no_events": "No chord positions were available to analyze.",
         "harmony_clean": "No parallel perfect fifths or octaves were detected in the four-part positions checked.",
@@ -345,7 +347,8 @@ TEXT = {
         "ai_help": "Open the music tutor chat",
         "ai_title_counterpoint": "Fux · Counterpoint Tutor",
         "ai_title_harmony": "Rameau · Harmony Tutor",
-        "ai_greeting": "Hello! Ask me about this exercise or a music-theory topic.",
+        "ai_greeting_counterpoint": "Hello! I'm Fux, your counterpoint tutor. I'm ready to help you understand your exercise, explain the rules and mistakes, and answer music-theory questions.",
+        "ai_greeting_harmony": "Hello! I'm Rameau, your harmony tutor. I'm ready to help you understand your exercise, explain chords, voice leading, cadences, and mistakes.",
         "ai_placeholder": "Ask a question in English or Arabic…",
         "ai_thinking": "The tutor is thinking…",
         "ai_clear": "New chat",
@@ -477,6 +480,8 @@ TEXT = {
         "harmony_cadence_half": "تنتهي الجملة على V، وقد تكون نصف قفلة.",
         "harmony_cadence_plagal": "قد تكون نهاية الجملة قفلة بلاجالية (IV–I).",
         "harmony_cadence_deceptive": "قد يكون الختام تتابعًا خادعًا (V–vi).",
+        "harmony_cadence_label": "نوع القفلة",
+        "harmony_cadence_none": "لم يتعرّف التحليل على قفلة واضحة.",
         "harmony_report_note": "هذا فحص أولي على نمط تمارين الجامعة. تأكد من المفتاح والنغمات المقروءة؛ فالتحليل لا يغطي بعد كل التآلفات الكروماتية والاستثناءات.",
         "harmony_no_events": "لا توجد مواضع تآلفية كافية لتحليلها.",
         "harmony_clean": "لم يُكتشف توازٍ في الخامسات أو الأوكتافات التامة في المواضع الرباعية التي فُحصت.",
@@ -488,7 +493,8 @@ TEXT = {
         "ai_help": "افتح محادثة مدرس الموسيقى",
         "ai_title_counterpoint": "فوكس · مدرس الكونتربوينت",
         "ai_title_harmony": "رامو · مدرس الهارموني",
-        "ai_greeting": "أهلًا! اسألني عن التمرين الحالي أو عن أي موضوع موسيقي.",
+        "ai_greeting_counterpoint": "أهلًا! أنا فوكس، مدرس الكونتربوينت. أنا جاهز لمساعدتك على فهم تمرينك وشرح القواعد والأخطاء والإجابة عن أسئلتك الموسيقية.",
+        "ai_greeting_harmony": "أهلًا! أنا رامو، مدرس الهارموني. أنا جاهز لمساعدتك على فهم تمرينك وشرح التآلفات وقيادة الأصوات والقفلات والأخطاء.",
         "ai_placeholder": "اكتب سؤالك بالعربي أو بالإنجليزي…",
         "ai_thinking": "المدرّس يفكر…",
         "ai_clear": "محادثة جديدة",
@@ -1794,6 +1800,14 @@ if score_pages:
                     st.session_state.setdefault("harmony_reports_v2", {})[digest] = (
                         selected_harmony_key, chords, parallel_findings, ending
                     )
+                    if (
+                        chords
+                        and all(chord_slice["chord"] is not None for chord_slice in chords)
+                        and not parallel_findings
+                    ):
+                        st.success(tr("celebration"))
+                        st.balloons()
+                        play_hidden_audio(synthesize_victory_jingle())
 
             harmony_report = st.session_state.get("harmony_reports_v2", {}).get(digest)
             if harmony_report and harmony_report[0] == selected_harmony_key:
@@ -1866,8 +1880,10 @@ if score_pages:
                             st.info(tr("visual_missing"))
                     else:
                         st.success(tr("harmony_clean"))
-                    if ending:
-                        st.info(tr(ending))
+                st.markdown(
+                    f"**{tr('harmony_cadence_label')}:** "
+                    f"{tr(ending) if ending else tr('harmony_cadence_none')}"
+                )
 
 if st.session_state.tutor_mode != "Harmony":
     st.divider()
@@ -1877,6 +1893,9 @@ st.markdown(f'<div class="app-footer">{tr("footer")}</div>', unsafe_allow_html=T
 
 assistant_title = tr(
     "ai_title_harmony" if is_harmony_mode else "ai_title_counterpoint"
+)
+ai_greeting = tr(
+    "ai_greeting_harmony" if is_harmony_mode else "ai_greeting_counterpoint"
 )
 chat_history_key = f"ai_chat_history_{st.session_state.tutor_mode}_{active_chat_digest}"
 chat_input_version_key = (
@@ -1898,8 +1917,18 @@ if st.session_state.get("ai_chat_open", False):
 
         messages = st.session_state.setdefault(
             chat_history_key,
-            [{"role": "assistant", "content": tr("ai_greeting")}],
+            [{"role": "assistant", "content": ai_greeting}],
         )
+        old_greetings = {
+            "Hello! Ask me about this exercise or a music-theory topic.",
+            "أهلًا! اسألني عن التمرين الحالي أو عن أي موضوع موسيقي.",
+        }
+        if (
+            len(messages) == 1
+            and messages[0].get("role") == "assistant"
+            and messages[0].get("content") in old_greetings
+        ):
+            messages[0]["content"] = ai_greeting
         for message in messages:
             avatar = ai_avatar_url if message["role"] == "assistant" else "🧑‍🎓"
             with st.chat_message(message["role"], avatar=avatar):
@@ -1907,7 +1936,7 @@ if st.session_state.get("ai_chat_open", False):
 
         if st.button(tr("ai_clear"), key="ai_chat_new"):
             st.session_state[chat_history_key] = [
-                {"role": "assistant", "content": tr("ai_greeting")}
+                {"role": "assistant", "content": ai_greeting}
             ]
             st.session_state[chat_input_version_key] += 1
             st.rerun()
