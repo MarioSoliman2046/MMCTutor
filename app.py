@@ -614,6 +614,13 @@ st.html(
       .st-key-language_toggle button,
       .st-key-tutor_mode_toggle button {
         width: fit-content !important; max-width: 100% !important;
+        margin-left: auto !important; margin-right: 0 !important;
+      }
+      .st-key-language_toggle [data-testid="stButton"],
+      .st-key-tutor_mode_toggle [data-testid="stButton"] {
+        direction: ltr !important;
+        display: flex !important; justify-content: flex-end !important;
+        width: 100% !important;
       }
       .st-key-ai_chat_toggle {
         direction: ltr !important;
