@@ -172,8 +172,10 @@ logo_column, controls_column = st.columns([6, 1.5], gap="large")
 
 with logo_column:
     st.markdown(
+        f'<div style="direction:ltr;text-align:left;width:100%;">'
         f'<img src="{logo_image_source}" alt="MMCTutor logo" '
-        'style="display:block;width:200px;max-width:100%;height:auto;">',
+        'style="display:block;width:200px;max-width:100%;height:auto;'
+        'margin-left:0;margin-right:auto;"></div>',
         unsafe_allow_html=True,
     )
 
@@ -610,7 +612,7 @@ st.html(
       }
       .st-key-language_toggle button,
       .st-key-tutor_mode_toggle button {
-        width: min(100%, 240px) !important;
+        width: fit-content !important; max-width: 100% !important;
       }
       .st-key-ai_chat_toggle {
         display: flex; align-items: center; justify-content: center;
@@ -759,7 +761,7 @@ st.html(
         }
         .st-key-language_toggle button,
         .st-key-tutor_mode_toggle button {
-          width: min(100%, 260px) !important;
+          width: fit-content !important; max-width: 100% !important;
         }
         [data-testid="stFileUploaderDropzone"] { min-height: 7rem; }
         .app-footer {
