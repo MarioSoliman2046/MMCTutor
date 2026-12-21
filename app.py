@@ -14,7 +14,7 @@ import numpy as np
 import pymupdf
 import streamlit as st
 import streamlit.components.v1 as components
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageDraw, UnidentifiedImageError
 
 
 def _ai_setting(name, default=""):
@@ -138,9 +138,9 @@ Current exercise context (may be empty):
 
 logo_directory = Path(__file__).parent
 logo_candidates = (
-    logo_directory / "official_logo_highres.png",
     logo_directory / "official_logo.jpg",
     logo_directory / "New Project-6-7.jpg.jpeg",
+    logo_directory / "official_logo_highres.png",
 )
 official_logo_file = next(
     (path for path in logo_candidates if path.is_file()), None
@@ -148,7 +148,7 @@ official_logo_file = next(
 official_logo_source = (
     str(official_logo_file)
     if official_logo_file
-    else "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/main/official_logo_highres.png"
+    else "https://raw.githubusercontent.com/MarioSoliman2046/MMCTutor/main/official_logo.jpg"
 )
 if official_logo_file:
     logo_mime_type = (
@@ -260,10 +260,36 @@ TEXT = {
         "analyze_button": "Analyze counterpoint",
         "analysis_found": "Analysis found {count} item(s) to review across {positions} aligned positions.",
         "analysis_clear": "No issues were found by the current automatic checks.",
-        "review_note": "This is a learning aid. Confirm the recognized notes before relying on the analysis.",
+        "review_note": "This is an initial rule-based learning aid, not a complete textbook proof. Confirm the recognized notes and review each marked position before changing the score.",
         "finding_rhythm": "Expected {expected} counterpoint note(s) in this measure; found {actual}.",
         "finding_dissonance": "{interval} is dissonant at this position.",
         "finding_parallel": "Consecutive parallel {interval} intervals reduce independence between the voices.",
+        "learning_mode": "Learn why and how to revise",
+        "learning_why": "Why this matters",
+        "learning_example": "Example",
+        "learning_practice": "Try this",
+        "feedback_parallel": "The counterpoint voice and cantus firmus form consecutive {interval} intervals while moving in the same direction. Traditional species counterpoint generally avoids parallel perfect fifths and octaves because the voices can lose their independence. Try changing the counterpoint note at this position, then check the new interval and melodic line.",
+        "feedback_dissonance": "The counterpoint and cantus firmus form a {interval} here. This is dissonant. First species does not permit dissonance; later species allow it only in specific rhythmic patterns, such as a passing tone, neighbor tone, or prepared suspension, with the required resolution. If this note does not fit an allowed pattern, revise it to form a consonance.",
+        "feedback_cadence": "The opening or ending does not form a perfect consonance. Species counterpoint normally begins and ends with a unison, perfect fifth, or octave. Review the first or last counterpoint note and choose a note that makes the required interval with the cantus firmus.",
+        "feedback_rhythm": "This measure contains {actual} counterpoint attacks, while {expected} are expected for the selected species. Check the note values and measure boundaries; then revise the rhythm before reviewing the pitches.",
+        "why_parallel": "Both voices move in the same direction while the same perfect interval repeats. This can make two independent lines sound fused.",
+        "example_parallel": "If the voices move from a perfect fifth to another perfect fifth in the same direction, the interval is parallel.",
+        "practice_parallel": "Try changing one counterpoint note so the voices move in contrary or oblique motion, then verify that the resulting interval is consonant.",
+        "why_dissonance": "A dissonance is not automatically wrong in every species, but it must occur in an allowed rhythmic position and resolve correctly.",
+        "example_dissonance": "In later species, a stepwise passing tone on a weak beat may be allowed; a suspension must be prepared and resolve by step.",
+        "practice_dissonance": "Sing the counterpoint line around this beat. Check the approach, metric strength, and resolution; if the pattern is not permitted, revise the note.",
+        "why_cadence": "The first and final sonorities establish the contrapuntal framework, so traditional species exercises normally use a perfect consonance at both ends.",
+        "example_cadence": "A first or final unison, perfect fifth, or octave is a perfect consonance.",
+        "practice_cadence": "Check the cantus firmus note at the opening or close, then choose a counterpoint note that creates a unison, fifth, or octave.",
+        "why_rhythm": "Each species sets a characteristic number and placement of counterpoint notes against the cantus firmus.",
+        "example_rhythm": "First species uses one note against one; second species usually uses two against one; third species usually uses four against one.",
+        "practice_rhythm": "Count the counterpoint attacks in each measure and compare them with the selected species. Confirm the time signature and note values first.",
+        "visual_hint": "Red circles mark the note-reader's estimated note centers. Check each circled note against the score before changing it.",
+        "visual_missing": "The note reader did not provide usable note coordinates here, so the app shows the measure and beat without guessing a circle.",
+        "harmony_parallel_feedback": "Two voices move in the same direction while forming consecutive {interval}. In traditional tonal harmony this is generally avoided because it weakens the independence of the parts. Review the chord at beat {beat} and identify the two voices moving in parallel; try changing one voice by step and check the resulting chord and voice-leading.",
+        "harmony_parallel_why": "Parallel perfect intervals can make two parts sound fused. The rule applies to the same pair of voices moving in the same direction.",
+        "harmony_parallel_example": "If two voices move upward from a perfect fifth to another perfect fifth, they form parallel fifths.",
+        "harmony_parallel_practice": "Change one of the two marked notes, then check that the voices move smoothly and the new sonority fits the progression.",
         "suggest_rhythm": "Check the selected species rhythm and confirm that the score was read correctly.",
         "suggest_dissonance": "Try a consonant third, fifth, sixth, or octave; in later species, check the allowed dissonance pattern and resolution.",
         "suggest_parallel": "Change one voice so the parts move in contrary or oblique motion, or use an imperfect consonance.",
@@ -377,10 +403,36 @@ TEXT = {
         "analyze_button": "حلّل الكونتربوينت",
         "analysis_found": "وجد التحليل {count} ملاحظة للمراجعة في {positions} موضعًا متوافقًا.",
         "analysis_clear": "لم تكشف الفحوص الآلية الحالية عن أخطاء.",
-        "review_note": "هذا التحليل مساعد تعليمي؛ راجع النغمات التي قرأها التطبيق قبل الاعتماد على النتيجة.",
+        "review_note": "هذا مساعد تعليمي بفحوص أولية، وليس برهانًا شاملًا على صحة التمرين. راجع النغمات التي قرأها التطبيق وكل موضع معلّم قبل تعديل النوتة.",
         "finding_rhythm": "المتوقع {expected} نغمة للكونتربوينت في هذا المازورة، والموجود {actual}.",
         "finding_dissonance": "الفاصل {interval} غير متوافق في هذا الموضع.",
         "finding_parallel": "تكرار فاصل {interval} بالحركة المتوازية يقلل استقلال الصوتين.",
+        "learning_mode": "تعلّم السبب وطريقة المراجعة",
+        "learning_why": "لماذا تهم هذه القاعدة؟",
+        "learning_example": "مثال",
+        "learning_practice": "جرّب بنفسك",
+        "feedback_parallel": "يتكوّن بين صوت الكونتربوينت واللحن الثابت فاصل {interval} متتالٍ، ويتحرك الصوتان في الاتجاه نفسه. يتجنب الكونتربوينت التقليدي عادةً الخامسات والأوكتافات التامة المتوازية لأنها قد تضعف استقلال الخطين اللحنيين. جرّب تغيير نغمة الكونتربوينت في هذا الموضع، ثم راجع الفاصل والخط اللحني الناتج.",
+        "feedback_dissonance": "يتكوّن هنا فاصل {interval} بين صوت الكونتربوينت واللحن الثابت، وهو فاصل غير متوافق. لا يسمح النوع الأول بالفواصل غير المتوافقة؛ أما الأنواع اللاحقة فتسمح بها فقط في أنماط إيقاعية محددة، مثل نغمة المرور أو النغمة المجاورة أو التعليق المُحضّر، مع الحل المطلوب. إذا لم تنطبق الشروط فعدّل نغمة الكونتربوينت لتكوين فاصل متوافق.",
+        "feedback_cadence": "البداية أو النهاية لا تكوّن فاصلًا تامًا متوافقًا. يبدأ تمرين الكونتربوينت التقليدي وينتهي عادةً بيونيسون أو خامسة تامة أو أوكتاف. راجع أول نغمة أو آخر نغمة في الكونتربوينت واختر ما يكوّن الفاصل المطلوب مع اللحن الثابت.",
+        "feedback_rhythm": "في هذه المازورة {actual} هجمة نغمية للكونتربوينت، بينما المتوقع {expected} حسب النوع المختار. راجع قيم النغمات وحدود الموازير، ثم صحّح الإيقاع قبل مراجعة الطبقات.",
+        "why_parallel": "يتحرك الصوتان في الاتجاه نفسه ويتكرر الفاصل التام نفسه؛ وقد يجعل ذلك الخطين المستقلين يبدوان كأنهما صوت واحد.",
+        "example_parallel": "إذا انتقل الصوتان في الاتجاه نفسه من خامسة تامة إلى خامسة تامة أخرى، فهذه حركة خامسات متوازية.",
+        "practice_parallel": "جرّب تغيير نغمة واحدة في الكونتربوينت كي يتحرك الصوتان بحركة عكسية أو مائلة، ثم تأكد أن الفاصل الناتج متوافق.",
+        "why_dissonance": "الفاصل غير المتوافق ليس ممنوعًا في كل الأنواع، لكنه يجب أن يقع في موضع إيقاعي مسموح وأن يُحلّ بالطريقة المناسبة.",
+        "example_dissonance": "في الأنواع المتقدمة قد تُسمح نغمة مرور متدرجة على نبضة ضعيفة؛ أما التعليق فيجب تحضيره ثم حله درجةً واحدة.",
+        "practice_dissonance": "غنِّ خط الكونتربوينت حول هذه النبضة. راجع طريقة الوصول إلى النغمة وقوة النبضة والحل؛ وإذا لم ينطبق نمط مسموح فعدّلها.",
+        "why_cadence": "تحدد البداية والنهاية إطار التمرين، لذلك تستخدم تمارين الأنواع التقليدية عادةً فاصلًا تامًا متوافقًا عند الطرفين.",
+        "example_cadence": "اليونيسون أو الخامسة التامة أو الأوكتاف فواصل تامة متوافقة.",
+        "practice_cadence": "راجع نغمة اللحن الثابت في البداية أو النهاية، ثم اختر نغمة كونتربوينت تكوّن يونيسون أو خامسة أو أوكتافًا.",
+        "why_rhythm": "لكل نوع عدد ومواضع إيقاعية مميزة لنغمات الكونتربوينت مقابل اللحن الثابت.",
+        "example_rhythm": "النوع الأول نغمة مقابل نغمة، والثاني غالبًا نغمتان مقابل نغمة، والثالث غالبًا أربع نغمات مقابل نغمة.",
+        "practice_rhythm": "عدّ هجمات نغمات الكونتربوينت في كل مازورة وقارنها بالنوع المختار. تأكد أولًا من الميزان وقيم النغمات.",
+        "visual_hint": "تشير الدوائر الحمراء إلى مراكز النغمات المقدّرة من محرّك القراءة. طابق كل دائرة مع رأس النغمة في النوتة قبل تعديلها.",
+        "visual_missing": "لم يوفّر محرّك القراءة إحداثيات صالحة لهذه النغمات، لذلك يعرض التطبيق المازورة والنبضة من دون تخمين موضع الدائرة.",
+        "harmony_parallel_feedback": "يتحرك صوتان في الاتجاه نفسه ويكوّنان فاصل {interval} متتاليًا. يُتجنب ذلك عادةً في الهارموني التونالي التقليدي لأنه يضعف استقلال الأصوات. راجع التآلف عند النبضة {beat} وحدد الصوتين المتوازيين؛ جرّب تعديل أحدهما درجةً واحدة ثم افحص التآلف وقيادة الأصوات.",
+        "harmony_parallel_why": "قد تجعل الفواصل التامة المتوازية صوتين يبدوان كأنهما خط واحد. تنطبق القاعدة على زوج الأصوات نفسه عندما يتحرك في الاتجاه نفسه.",
+        "harmony_parallel_example": "إذا صعد صوتان من خامسة تامة إلى خامسة تامة أخرى، فهذا توازٍ في الخامسات.",
+        "harmony_parallel_practice": "عدّل إحدى النغمتين المحددتين، ثم تأكد من سلاسة حركة الصوتين وملاءمة التآلف الجديد للتتابع.",
         "suggest_rhythm": "راجع إيقاع النوع المختار وتأكد من صحة قراءة الصورة.",
         "suggest_dissonance": "جرّب فاصلًا متوافقًا مثل الثالثة أو الخامسة أو السادسة أو الأوكتاف؛ وفي الأنواع المتقدمة راجع طريقة معالجة النغمة غير المتوافقة.",
         "suggest_parallel": "غيّر حركة أحد الصوتين لتصبح عكسية أو ثابتة، أو استخدم فاصلًا متوافقًا غير تام.",
@@ -835,7 +887,9 @@ homr_main.main()
 
 def parse_musicxml(xml_text):
     """Read note pitches, staff numbers, durations, meter, and tempo."""
-    root = ET.fromstring(xml_text)
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    root = ET.fromstring(xml_text, parser=parser)
+    image_position_pattern = re.compile(r"imgpos\s*:\s*([\d.-]+)\s*,\s*([\d.-]+)", re.I)
     events = []
     divisions = 1
     tempo = 120.0
@@ -851,7 +905,15 @@ def parse_musicxml(xml_text):
         for measure in part.findall("measure"):
             cursor = 0.0
             previous_onset = 0.0
+            pending_image_position = None
             for child in measure:
+                if child.tag is ET.Comment:
+                    image_position_match = image_position_pattern.search(child.text or "")
+                    if image_position_match:
+                        pending_image_position = tuple(
+                            float(value) for value in image_position_match.groups()
+                        )
+                    continue
                 tag = child.tag.split("}")[-1]
                 if tag == "attributes":
                     div = child.findtext("divisions")
@@ -881,6 +943,18 @@ def parse_musicxml(xml_text):
                         onset = cursor
                         previous_onset = onset
 
+                    image_position = pending_image_position
+                    pending_image_position = None
+                    for note_child in child.iter():
+                        if note_child.tag is ET.Comment:
+                            image_position_match = image_position_pattern.search(
+                                note_child.text or ""
+                            )
+                            if image_position_match:
+                                image_position = tuple(
+                                    float(value)
+                                    for value in image_position_match.groups()
+                                )
                     if child.find("rest") is None:
                         pitch = child.find("pitch")
                         if pitch is not None:
@@ -892,6 +966,7 @@ def parse_musicxml(xml_text):
                                 "staff": staff,
                                 "midi": midi,
                                 "name": midi_name(midi),
+                                "image_position": image_position,
                             })
                     if not is_chord:
                         cursor += duration
@@ -925,11 +1000,14 @@ def parse_musicxml(xml_text):
             "lower": [],
             "upper_durations": [],
             "lower_durations": [],
+            "upper_positions": [],
+            "lower_positions": [],
             "durations": [],
         })
         voice = "upper" if event["staff"] == 1 else "lower"
         grouped[key][voice].append(event["midi"])
         grouped[key][f"{voice}_durations"].append(event["duration_beats"])
+        grouped[key][f"{voice}_positions"].append(event.get("image_position"))
         grouped[key]["durations"].append(event["duration_beats"])
 
     output = []
@@ -940,6 +1018,8 @@ def parse_musicxml(xml_text):
             "lower": event["lower"],
             "upper_durations": event["upper_durations"],
             "lower_durations": event["lower_durations"],
+            "upper_positions": event["upper_positions"],
+            "lower_positions": event["lower_positions"],
             "duration_beats": max(event["durations"] or [1.0]),
         })
     return output, tempo, first_meter, score_beats
@@ -958,6 +1038,22 @@ def interval_label(midi_a, midi_b):
                  9: "سادسة كبيرة", 10: "سابعة صغيرة", 11: "سابعة كبيرة"}
     labels = labels_ar if IS_ARABIC else labels_en
     return labels[simple], simple
+
+
+def position_for_active_note(events, voice, beat, midi):
+    """Find the image position for the note sounding in one voice at a beat."""
+    found_position = None
+    for event in events:
+        onset = event["beat"]
+        notes = event.get(voice, [])
+        durations = event.get(f"{voice}_durations", [])
+        positions = event.get(f"{voice}_positions", [])
+        for index, note_midi in enumerate(notes):
+            duration = durations[index] if index < len(durations) else event["duration_beats"]
+            if note_midi == midi and onset - 1e-5 <= beat < onset + duration - 1e-5:
+                if index < len(positions) and positions[index] is not None:
+                    found_position = positions[index]
+    return found_position
 
 
 def analyze_species(events, meter, species, cantus_voice):
@@ -1015,6 +1111,8 @@ def analyze_species(events, meter, species, cantus_voice):
             findings.append({
                 "kind": "cadence", "bar": 1 if edge == "start" else int(attack[0] // beats_per_measure) + 1,
                 "beat": 1 if edge == "start" else (attack[0] % beats_per_measure) + 1,
+                "counterpoint_midi": attack[1],
+                "cantus_midi": attack[2],
                 "severity": "error",
             })
     for index, (beat, cp_midi, cf_midi, label, simple) in enumerate(attacks):
@@ -1050,6 +1148,8 @@ def analyze_species(events, meter, species, cantus_voice):
             findings.append({
                 "kind": "dissonance", "bar": bar, "beat": beat_in_bar,
                 "interval": label,
+                "counterpoint_midi": cp_midi,
+                "cantus_midi": cf_midi,
                 "severity": "error",
             })
 
@@ -1064,10 +1164,78 @@ def analyze_species(events, meter, species, cantus_voice):
                 "kind": "parallel", "bar": int(current[0] // beats_per_measure) + 1,
                 "beat": (current[0] % beats_per_measure) + 1,
                 "interval": current[3],
+                "counterpoint_midi": current[1],
+                "cantus_midi": current[2],
                 "severity": "error",
             })
 
+    for finding in findings:
+        if finding["kind"] == "rhythm":
+            finding["image_positions"] = []
+            continue
+        absolute_beat = (
+            (finding["bar"] - 1) * beats_per_measure + finding["beat"] - 1
+        )
+        finding["image_positions"] = []
+        target_notes = [
+            (counter_voice, finding.get("counterpoint_midi")),
+            (cantus_voice, finding.get("cantus_midi")),
+        ]
+        for voice, note_midi in target_notes:
+            if note_midi is None:
+                continue
+            position = position_for_active_note(events, voice, absolute_beat, note_midi)
+            if position is not None:
+                finding["image_positions"].append(position)
+
     return findings, len(attacks)
+
+
+def annotate_score_notes(image_bytes, image_positions, enclose_group=False):
+    """Circle HOMR's note positions, but only when the reader supplied coordinates."""
+    if not image_positions:
+        return None
+    try:
+        base = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
+    except (UnidentifiedImageError, OSError):
+        return None
+
+    width, height = base.size
+    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    radius = max(10, round(min(width, height) * 0.012))
+    marked_positions = set()
+    for position in image_positions:
+        if not isinstance(position, (list, tuple)) or len(position) != 2:
+            continue
+        x, y = (round(float(value)) for value in position)
+        if not (radius <= x < width - radius and radius <= y < height - radius):
+            continue
+        if (x, y) in marked_positions:
+            continue
+        marked_positions.add((x, y))
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            outline=(220, 25, 25, 255),
+            width=max(3, radius // 4),
+        )
+    if not marked_positions:
+        return None
+    if enclose_group and len(marked_positions) >= 3:
+        xs = [point[0] for point in marked_positions]
+        ys = [point[1] for point in marked_positions]
+        padding = radius * 1.5
+        draw.ellipse(
+            (
+                min(xs) - padding,
+                min(ys) - padding,
+                max(xs) + padding,
+                max(ys) + padding,
+            ),
+            outline=(220, 25, 25, 255),
+            width=max(4, radius // 3),
+        )
+    return Image.alpha_composite(base, overlay).convert("RGB"), len(marked_positions)
 
 
 HARMONY_KEYS = [
@@ -1173,6 +1341,7 @@ def analyze_traditional_harmony(events, tonic, mode):
     slices = []
     for beat in times:
         pitches = []
+        note_positions = []
         for event in events:
             onset = event["beat"]
             if onset > beat + 1e-5:
@@ -1183,6 +1352,9 @@ def analyze_traditional_harmony(events, tonic, mode):
                     duration = durations[index] if index < len(durations) else event["duration_beats"]
                     if onset + duration > beat + 1e-5:
                         pitches.append(pitch)
+                        positions = event.get(f"{staff}_positions", [])
+                        position = positions[index] if index < len(positions) else None
+                        note_positions.append((pitch, position))
         chord = recognize_chord(pitches, tonic, mode) if len(set(p % 12 for p in pitches)) >= 3 else None
         if chord:
             quality_key = "quality_" + chord["quality"].replace(" ", "_").replace("-", "_")
@@ -1205,9 +1377,17 @@ def analyze_traditional_harmony(events, tonic, mode):
                 "label": f"{root_name} {quality_label}",
                 "figure": f"{figure} ({inversion_label})",
                 "function": function,
+                "note_positions": sorted(note_positions, key=lambda item: item[0], reverse=True),
             })
         else:
-            slices.append({"beat": beat, "pitches": pitches, "chord": None, "roman": None, "label": None})
+            slices.append({
+                "beat": beat,
+                "pitches": pitches,
+                "chord": None,
+                "roman": None,
+                "label": None,
+                "note_positions": sorted(note_positions, key=lambda item: item[0], reverse=True),
+            })
 
     parallel_findings = []
     for previous, current in zip(slices, slices[1:]):
@@ -1223,7 +1403,18 @@ def analyze_traditional_harmony(events, tonic, mode):
                 lower_motion = curr_voices[lower] - prev_voices[lower]
                 if upper_motion * lower_motion > 0 and old_class == new_class and new_class in (0, 7):
                     interval = tr("harmony_parallel_fifth") if new_class == 7 else tr("harmony_parallel_octave")
-                    finding = (round(current["beat"], 2), interval)
+                    current_positions = current.get("note_positions", [])
+                    image_positions = []
+                    if (
+                        len(current_positions) == len(curr_voices)
+                        and all(position is not None for _, position in current_positions)
+                    ):
+                        image_positions = [position for _, position in current_positions]
+                    finding = {
+                        "beat": round(current["beat"], 2),
+                        "interval": interval,
+                        "image_positions": [position for position in image_positions if position],
+                    }
                     if finding not in parallel_findings:
                         parallel_findings.append(finding)
 
@@ -1510,26 +1701,32 @@ if score_pages:
                         count=len(findings),
                         positions=aligned_positions,
                     ))
+                    circled_positions = []
                     for finding in findings:
-                        if finding["kind"] == "rhythm":
-                            message = tr(
-                                "finding_rhythm",
-                                expected=finding["expected"],
-                                actual=finding["actual"],
-                            )
-                            suggestion = tr("suggest_rhythm")
-                        elif finding["kind"] == "cadence":
-                            message = tr("cadence_rule")
-                            suggestion = tr("suggest_dissonance")
-                        elif finding["kind"] == "parallel":
-                            message = tr("finding_parallel", interval=finding["interval"])
-                            suggestion = tr("suggest_parallel")
-                        else:
-                            message = tr("finding_dissonance", interval=finding["interval"])
-                            suggestion = tr("suggest_dissonance")
+                        finding_kind = finding["kind"]
+                        message_values = {
+                            name: finding[name]
+                            for name in ("expected", "actual", "interval")
+                            if name in finding
+                        }
+                        message = tr(f"feedback_{finding_kind}", **message_values)
+                        circled_positions.extend(finding.get("image_positions", []))
                         with st.container(border=True):
                             st.error(f"{tr('bar_beat', bar=finding['bar'], beat=finding['beat'])}: {message}")
-                            st.caption(f"{tr('suggestion')}: {suggestion}")
+                            with st.expander(tr("learning_mode")):
+                                why_text = tr(f"why_{finding_kind}")
+                                example_text = tr(f"example_{finding_kind}")
+                                practice_text = tr(f"practice_{finding_kind}")
+                                st.markdown(f"**{tr('learning_why')}** {why_text}")
+                                st.markdown(f"**{tr('learning_example')}** {example_text}")
+                                st.markdown(f"**{tr('learning_practice')}** {practice_text}")
+                    annotated_score = annotate_score_notes(file_bytes, circled_positions)
+                    if annotated_score:
+                        annotated_image, _ = annotated_score
+                        st.image(annotated_image, caption=score_name, use_container_width=True)
+                        st.caption(tr("visual_hint"))
+                    else:
+                        st.info(tr("visual_missing"))
                 else:
                     st.success(tr("analysis_clear"))
         elif st.session_state.tutor_mode == "Harmony":
@@ -1557,11 +1754,11 @@ if score_pages:
                     chords, parallel_findings, ending = analyze_traditional_harmony(
                         events, tonic, harmony_mode
                     )
-                    st.session_state.setdefault("harmony_reports", {})[digest] = (
+                    st.session_state.setdefault("harmony_reports_v2", {})[digest] = (
                         selected_harmony_key, chords, parallel_findings, ending
                     )
 
-            harmony_report = st.session_state.get("harmony_reports", {}).get(digest)
+            harmony_report = st.session_state.get("harmony_reports_v2", {}).get(digest)
             if harmony_report and harmony_report[0] == selected_harmony_key:
                 _, chords, parallel_findings, ending = harmony_report
                 chat_context["harmony_analysis"] = {
@@ -1604,8 +1801,32 @@ if score_pages:
                     st.caption(tr("harmony_parallel_note"))
                     if parallel_findings:
                         st.warning(tr("harmony_review"))
-                        for beat, interval in parallel_findings:
-                            st.error(tr("harmony_parallel", interval=interval, beat=beat))
+                        harmony_circled_positions = []
+                        for finding in parallel_findings:
+                            beat = finding["beat"]
+                            interval = finding["interval"]
+                            harmony_circled_positions.extend(finding["image_positions"])
+                            with st.container(border=True):
+                                st.error(tr(
+                                    "harmony_parallel_feedback",
+                                    interval=interval,
+                                    beat=beat + 1,
+                                ))
+                                with st.expander(tr("learning_mode")):
+                                    st.markdown(f"**{tr('learning_why')}** {tr('harmony_parallel_why')}")
+                                    st.markdown(f"**{tr('learning_example')}** {tr('harmony_parallel_example')}")
+                                    st.markdown(f"**{tr('learning_practice')}** {tr('harmony_parallel_practice')}")
+                        annotated_score = annotate_score_notes(
+                            file_bytes,
+                            harmony_circled_positions,
+                            enclose_group=True,
+                        )
+                        if annotated_score:
+                            annotated_image, _ = annotated_score
+                            st.image(annotated_image, caption=score_name, use_container_width=True)
+                            st.caption(tr("visual_hint"))
+                        else:
+                            st.info(tr("visual_missing"))
                     else:
                         st.success(tr("harmony_clean"))
                     if ending:
