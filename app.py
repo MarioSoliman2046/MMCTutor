@@ -824,6 +824,7 @@ from pathlib import Path
 
 import homr.main as homr_main
 import onnxruntime
+from homr import number_recognition, staff_relations
 from homr.transformer.configs import default_config
 
 model_dir = Path(os.environ["HOMR_WRITABLE_MODEL_DIR"])
@@ -851,6 +852,23 @@ for name in (
 ):
     old_path = getattr(default_config.filepaths, name)
     setattr(default_config.filepaths, name, str(model_dir / Path(old_path).name))
+
+# Recent HOMR releases also download staff grouping and time-signature models.
+# Their paths live in separate modules, and staff_relations captures its default
+# model path when its functions are first defined, so update both module values
+# and the captured defaults before HOMR starts downloading or running inference.
+staff_relations.model_path = str(model_dir / Path(staff_relations.model_path).name)
+if hasattr(staff_relations, "horizontal_model_path"):
+    staff_relations.horizontal_model_path = str(
+        model_dir / Path(staff_relations.horizontal_model_path).name
+    )
+number_recognition.model_path = str(
+    model_dir / Path(number_recognition.model_path).name
+)
+staff_relations.StaffRelationModel.__init__.__defaults__ = (
+    staff_relations.model_path,
+)
+staff_relations.get_model.__defaults__ = (staff_relations.model_path,)
 
 # Some HOMR releases copy ONNX paths into module-level variables at import
 # time. Redirect those too, so inference uses the writable files downloaded above.
