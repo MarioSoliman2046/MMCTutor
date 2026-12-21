@@ -168,14 +168,7 @@ if "ui_language" not in st.session_state:
 if "tutor_mode" not in st.session_state:
     st.session_state.tutor_mode = "Harmony"
 
-if st.session_state.ui_language == "English":
-    logo_column, _, ai_column, mode_column, language_column = st.columns(
-        [2, 5, 1, 2, 1]
-    )
-else:
-    language_column, mode_column, ai_column, _, logo_column = st.columns(
-        [1, 2, 1, 5, 2]
-    )
+logo_column, controls_column = st.columns([6, 1.5], gap="large")
 
 with logo_column:
     st.markdown(
@@ -184,19 +177,13 @@ with logo_column:
         unsafe_allow_html=True,
     )
 
-with ai_column:
-    ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
-    ai_button_help = (
-        "Open the music tutor chat"
-        if st.session_state.ui_language == "English"
-        else "افتح محادثة مدرس الموسيقى"
-    )
-    if st.button(ai_button_label, key="ai_chat_toggle", help=ai_button_help):
-        st.session_state["ai_chat_open"] = not st.session_state.get(
-            "ai_chat_open", False
-        )
+with controls_column:
+    next_language = "العربية" if st.session_state.ui_language == "English" else "English"
+    language_help = "تغيير لغة العرض" if st.session_state.ui_language == "العربية" else "Switch the display language"
+    if st.button(next_language, key="language_toggle", help=language_help):
+        st.session_state.ui_language = next_language
+        st.rerun()
 
-with mode_column:
     next_mode = "Harmony" if st.session_state.tutor_mode == "Counterpoint" else "Counterpoint"
     mode_label = (
         ("Harmony mode" if next_mode == "Harmony" else "Counterpoint mode")
@@ -207,12 +194,16 @@ with mode_column:
         st.session_state.tutor_mode = next_mode
         st.rerun()
 
-with language_column:
-    next_language = "العربية" if st.session_state.ui_language == "English" else "English"
-    language_help = "تغيير لغة العرض" if st.session_state.ui_language == "العربية" else "Switch the display language"
-    if st.button(next_language, key="language_toggle", help=language_help):
-        st.session_state.ui_language = next_language
-        st.rerun()
+    ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
+    ai_button_help = (
+        "Open the music tutor chat"
+        if st.session_state.ui_language == "English"
+        else "افتح محادثة مدرس الموسيقى"
+    )
+    if st.button(ai_button_label, key="ai_chat_toggle", help=ai_button_help):
+        st.session_state["ai_chat_open"] = not st.session_state.get(
+            "ai_chat_open", False
+        )
 
 LANGUAGE = st.session_state.ui_language
 IS_ARABIC = LANGUAGE == "العربية"
@@ -613,9 +604,17 @@ st.html(
         border-top: 1px solid #dbe3ee; font-size: .9rem;
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
+      .st-key-language_toggle,
+      .st-key-tutor_mode_toggle {
+        display: flex; justify-content: flex-end; width: 100%;
+      }
+      .st-key-language_toggle button,
+      .st-key-tutor_mode_toggle button {
+        width: min(100%, 240px) !important;
+      }
       .st-key-ai_chat_toggle {
         display: flex; align-items: center; justify-content: center;
-        width: 56px; height: 56px;
+        width: 56px; height: 56px; margin-left: auto; margin-right: 0;
       }
       .st-key-ai_chat_toggle button {
         width: 50px !important; height: 50px !important; min-height: 50px !important;
@@ -753,6 +752,14 @@ st.html(
         .stButton > button {
           min-height: 2.6rem; height: auto; padding: .55rem .75rem;
           white-space: normal; line-height: 1.35;
+        }
+        .st-key-language_toggle,
+        .st-key-tutor_mode_toggle {
+          justify-content: flex-end;
+        }
+        .st-key-language_toggle button,
+        .st-key-tutor_mode_toggle button {
+          width: min(100%, 260px) !important;
         }
         [data-testid="stFileUploaderDropzone"] { min-height: 7rem; }
         .app-footer {
