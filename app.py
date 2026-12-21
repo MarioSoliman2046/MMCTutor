@@ -608,6 +608,7 @@ st.html(
       }
       .st-key-language_toggle,
       .st-key-tutor_mode_toggle {
+        direction: ltr !important;
         display: flex; justify-content: flex-end; width: 100%;
       }
       .st-key-language_toggle button,
@@ -615,6 +616,7 @@ st.html(
         width: fit-content !important; max-width: 100% !important;
       }
       .st-key-ai_chat_toggle {
+        direction: ltr !important;
         display: flex; align-items: center; justify-content: center;
         width: 56px; height: 56px; margin-left: auto; margin-right: 0;
       }
