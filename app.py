@@ -292,6 +292,7 @@ TEXT = {
         "cadence_rule": "Begin and end with a perfect consonance (unison, fifth, or octave).",
         "meter_missing": "The time signature could not be read, so rhythmic species checks are unavailable.",
         "footer": "© 2026 Mario Soliman · Created in the UAE",
+        "share_feedback": "Share feedback",
         "study_title": "Study counterpoint",
         "study_text": "Review the main counterpoint ideas and rules:",
         "study_link": "Open the study guide",
@@ -438,6 +439,7 @@ TEXT = {
         "cadence_rule": "ابدأ وأنهِ بفاصل تام متوافق (الأوكتاف أو الخامسة أو اليونيسون).",
         "meter_missing": "تعذّرت قراءة الميزان، لذلك لا يمكن فحص إيقاع النوع.",
         "footer": "© 2026 Mario Soliman · صُنع في الإمارات",
+        "share_feedback": "شاركنا رأيك",
         "study_title": "مراجعة الكونتربوينت",
         "study_text": "راجع أفكار وقواعد الكونتربوينت الأساسية:",
         "study_link": "افتح دليل المراجعة",
@@ -1889,6 +1891,10 @@ if st.session_state.tutor_mode != "Harmony":
     st.divider()
     st.subheader(tr("analysis"))
     st.info(tr("analysis_soon"))
+st.link_button(
+    tr("share_feedback"),
+    "https://forms.cloud.microsoft/r/grdM6cSGR8",
+)
 st.markdown(f'<div class="app-footer">{tr("footer")}</div>', unsafe_allow_html=True)
 
 assistant_title = tr(
