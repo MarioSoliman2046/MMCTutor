@@ -174,7 +174,7 @@ logo_column, controls_column = st.columns([6, 1.5], gap="large")
 with logo_column:
     st.markdown(
         f'<div style="direction:ltr;text-align:left;width:100%;">'
-        f'<img src="{logo_image_source}" alt="MMCTutor logo" '
+        f'<img class="app-logo" src="{logo_image_source}" alt="MMCTutor logo" '
         'style="display:block;width:200px;max-width:100%;height:auto;'
         'margin-left:0;margin-right:auto;"></div>',
         unsafe_allow_html=True,
@@ -734,6 +734,7 @@ st.html(
       }
       .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
+        .app-logo { width: 140px !important; }
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
           padding: 1rem .85rem 5rem !important;
