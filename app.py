@@ -734,7 +734,10 @@ st.html(
       }
       .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
-        .app-logo { width: 140px !important; }
+        .app-logo {
+          width: 140px !important;
+          mix-blend-mode: multiply;
+        }
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
           padding: 1rem .85rem 5rem !important;
