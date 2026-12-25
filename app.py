@@ -11,8 +11,6 @@ import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import numpy as np
-import pymupdf
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image, ImageDraw, UnidentifiedImageError
@@ -516,6 +514,8 @@ def tr(key, **values):
 
 @st.cache_data(show_spinner=False)
 def render_pdf_pages(pdf_bytes):
+    import pymupdf
+
     with pymupdf.open(stream=pdf_bytes, filetype="pdf") as document:
         return [
             page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False).tobytes("png")
@@ -1481,6 +1481,8 @@ def analyze_traditional_harmony(events, tonic, mode):
 
 
 def piano_note(freq, duration, sample_rate):
+    import numpy as np
+
     n = max(1, int(duration * sample_rate))
     t = np.arange(n, dtype=np.float32) / sample_rate
     fundamental = (
@@ -1496,6 +1498,8 @@ def piano_note(freq, duration, sample_rate):
 
 
 def synthesize_score(events, bpm):
+    import numpy as np
+
     sample_rate = 22050
     seconds_per_beat = 60.0 / bpm
     end_beats = max(
@@ -1529,6 +1533,8 @@ def synthesize_score(events, bpm):
 
 def synthesize_victory_jingle():
     """Create a short, separate piano-style victory sound without changing score playback."""
+    import numpy as np
+
     sample_rate = 22050
     audio = np.zeros(int(3.0 * sample_rate), dtype=np.float32)
     melody = [
