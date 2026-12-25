@@ -137,9 +137,9 @@ Current exercise context (may be empty):
 
 logo_directory = Path(__file__).parent
 logo_candidates = (
+    logo_directory / "official_logo_highres.png",
     logo_directory / "official_logo.jpg",
     logo_directory / "New Project-6-7.jpg.jpeg",
-    logo_directory / "official_logo_highres.png",
 )
 official_logo_file = next(
     (path for path in logo_candidates if path.is_file()), None
@@ -736,7 +736,6 @@ st.html(
       @media (max-width: 760px) {
         .app-logo {
           width: 140px !important;
-          mix-blend-mode: multiply;
         }
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
