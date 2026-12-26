@@ -1,6 +1,5 @@
 import base64
 import hashlib
-import html
 import io
 import json
 import os
@@ -1430,8 +1429,8 @@ def roman_annotation_ocr_engine():
     return RapidOCR()
 
 
-def read_roman_annotations(image_bytes):
-    """Read printed Roman numerals and nearby inversion figures from a score."""
+def read_roman_annotations(image_bytes, chord_slices=None):
+    """Read printed labels globally and in crops aligned to detected chord columns."""
     try:
         import numpy as np
         from PIL import ImageEnhance, ImageOps
@@ -1443,6 +1442,7 @@ def read_roman_annotations(image_bytes):
             (
                 score_image.resize((image_width * 2, image_height * 2), Image.Resampling.LANCZOS),
                 0.0,
+                0.0,
                 2.0,
             ),
         ]
@@ -1450,6 +1450,7 @@ def read_roman_annotations(image_bytes):
         footer = score_image.crop((0, footer_y, image_width, image_height))
         scans.append((
             footer.resize((image_width * 3, max(1, footer.height * 3)), Image.Resampling.LANCZOS),
+            0.0,
             float(footer_y),
             3.0,
         ))
@@ -1464,9 +1465,41 @@ def read_roman_annotations(image_bytes):
                 (max(1, int(image_width * detail_scale)), max(1, int(detail.height * detail_scale))),
                 Image.Resampling.LANCZOS,
             )
-            scans.append((ImageEnhance.Contrast(enlarged).enhance(1.5).convert("RGB"), float(crop_y), detail_scale))
+            scans.append((ImageEnhance.Contrast(enlarged).enhance(1.5).convert("RGB"), 0.0, float(crop_y), detail_scale))
             binary = enlarged.point(lambda value: 255 if value > 175 else 0).convert("RGB")
-            scans.append((binary, float(crop_y), detail_scale))
+            scans.append((binary, 0.0, float(crop_y), detail_scale))
+
+        # Align a narrow crop to each detected chord column. Roman labels are
+        # short tokens (I, IV, V) and whole-page text detection often drops them.
+        for chord_slice in chord_slices or []:
+            if not chord_slice.get("pitches"):
+                continue
+            positions = [
+                point for point in chord_slice.get("attack_positions", [])
+                if isinstance(point, (list, tuple)) and len(point) == 2
+            ]
+            if not positions:
+                positions = [
+                    point for _, point in chord_slice.get("note_positions", [])
+                    if isinstance(point, (list, tuple)) and len(point) == 2
+                ]
+            if not positions:
+                continue
+            center_x = sum(float(point[0]) for point in positions) / len(positions)
+            staff_bottom = max(float(point[1]) for point in positions)
+            crop_x0 = max(0, int(center_x - 34))
+            crop_x1 = min(image_width, int(center_x + 35))
+            crop_y0 = max(0, int(staff_bottom + 8))
+            crop_y1 = min(image_height, int(staff_bottom + 105))
+            if crop_x1 <= crop_x0 or crop_y1 <= crop_y0:
+                continue
+            label_crop = score_image.crop((crop_x0, crop_y0, crop_x1, crop_y1))
+            crop_scale = min(8.0, max(4.0, 700.0 / max(label_crop.width, 1)))
+            label_crop = ImageOps.autocontrast(label_crop.convert("L")).resize(
+                (max(1, int(label_crop.width * crop_scale)), max(1, int(label_crop.height * crop_scale))),
+                Image.Resampling.LANCZOS,
+            )
+            scans.append((ImageEnhance.Contrast(label_crop).enhance(1.5).convert("RGB"), float(crop_x0), float(crop_y0), crop_scale))
     except Exception as error:
         return [], f"{type(error).__name__}: {error}"
 
@@ -1478,7 +1511,7 @@ def read_roman_annotations(image_bytes):
     )
     figure_pattern = re.compile(r"^(?:6\s*/\s*5|4\s*/\s*3|4\s*/\s*2|6\s*/\s*4|5\s*/\s*3|6\s*/\s*3|65|43|42|64|53|6|7|4|5|3)$")
     try:
-        for scan_image, y_offset, scale in scans:
+        for scan_image, x_offset, y_offset, scale in scans:
             result = engine(np.asarray(scan_image))
             boxes = getattr(result, "boxes", None)
             texts = getattr(result, "txts", None)
@@ -1493,7 +1526,7 @@ def read_roman_annotations(image_bytes):
                     continue
                 confidence = float(scores[index]) if scores is not None and index < len(scores) else 0.0
                 box = boxes[index]
-                center_x = sum(float(point[0]) for point in box) / len(box) / scale
+                center_x = x_offset + sum(float(point[0]) for point in box) / len(box) / scale
                 center_y = y_offset + sum(float(point[1]) for point in box) / len(box) / scale
                 match = roman_pattern.fullmatch(text)
                 if match:
@@ -2167,7 +2200,7 @@ if score_pages:
                     chords, parallel_findings, ending, voice_leading_advice = analyze_traditional_harmony(
                         events, tonic, harmony_mode
                     )
-                    roman_labels, roman_ocr_error = read_roman_annotations(file_bytes)
+                    roman_labels, roman_ocr_error = read_roman_annotations(file_bytes, chords)
                     st.session_state.setdefault("harmony_reports_v2", {})[digest] = (
                         selected_harmony_key, chords, parallel_findings, ending,
                         voice_leading_advice, roman_labels, roman_ocr_error,
@@ -2233,10 +2266,11 @@ if score_pages:
                                 bass=chord_slice["bass_name"],
                             )
                         if round(chord_slice["beat"], 4) in roman_mismatch_beats:
+                            st.write(chord_text)
                             st.markdown(
-                                "<div style='display:inline-block; padding-bottom:3px; "
-                                "border-bottom:3px solid #dc2626;'>"
-                                f"{html.escape(chord_text)}</div>",
+                                "<div aria-label='Detected mismatch' style='height:0; "
+                                "border-top:4px solid #dc2626; width:100%; margin-top:-8px; "
+                                "margin-bottom:8px;'></div>",
                                 unsafe_allow_html=True,
                             )
                         else:
@@ -2291,10 +2325,17 @@ if score_pages:
                                     written=written,
                                     derived=derived_text,
                                 ))
-                                roman_mismatch_positions.extend(
+                                chord_note_positions = [
                                     pos for _, pos in chord_slice.get("note_positions", [])
                                     if pos
-                                )
+                                ]
+                                roman_mismatch_positions.extend(chord_note_positions)
+                                # If HOMR supplied no note coordinates, at least mark
+                                # the printed Roman label that triggered this finding.
+                                if not chord_note_positions and pair_index < len(roman_labels):
+                                    label_position = roman_labels[pair_index]
+                                    if label_position.get("x") is not None and label_position.get("y") is not None:
+                                        roman_mismatch_positions.append((label_position["x"], label_position["y"]))
                         if low_confidence_labels:
                             st.warning(tr("harmony_ocr_review"))
                         if roman_mismatches:
