@@ -346,6 +346,7 @@ TEXT = {
         "harmony_roman_note": "The app reads the printed Roman numerals and visible inversion figures, then compares them with the chord and bass inferred from the notes. Unclear OCR is marked for review, never as a confirmed pass.",
         "harmony_roman_mismatch": "Possible mismatch at position {position}: the score shows {written}, while the extracted pitches and bass indicate {derived}. Check the notes, chord, and inversion figure.",
         "harmony_roman_unreadable": "Position {position}: the score label is {written}, but the chord could not be identified from the extracted pitches. Review this chord.",
+        "harmony_inversion_uncertain": "Position {position}: the Roman numeral is consistent, but the inversion cannot be confirmed because its printed figure was not read clearly. Review the bass and figure.",
         "harmony_roman_count_mismatch": "The app read {labels} printed Roman-numeral labels but found {chords} chord positions. Alignment is uncertain, so the exercise cannot be marked correct.",
         "harmony_roman_partial_comparison": "Compared {matches} label(s) with chord positions. {labels} label(s) and {chords} chord position(s) could not be paired reliably; review them before drawing a conclusion.",
         "harmony_roman_match": "The printed Roman numerals and detected inversion figures match the extracted chords and bass. This does not confirm that every harmony rule has passed.",
@@ -508,6 +509,7 @@ TEXT = {
         "harmony_roman_note": "يقرأ التطبيق الأرقام الرومانية وأرقام الانقلاب المطبوعة، ثم يقارنها بالتآلف والباص المستنتجين من النغمات. القراءة غير الواضحة تُعلَّم للمراجعة ولا تُعتبر نجاحًا مؤكدًا.",
         "harmony_roman_mismatch": "احتمال وجود خطأ عند الموضع {position}: المكتوب على النوتة {written}، لكن النغمات والباص المستخرجان يشيران إلى {derived}. راجع النغمات والتآلف ورقم الانقلاب.",
         "harmony_roman_unreadable": "الموضع {position}: الرقم المكتوب {written}، لكن تعذّر تحديد التآلف من النغمات المستخرجة. راجع هذا التآلف.",
+        "harmony_inversion_uncertain": "الموضع {position}: الرقم الروماني متوافق، لكن تعذّر تأكيد الانقلاب لأن رقمه المطبوع لم يُقرأ بوضوح. راجع الباص ورقم الانقلاب.",
         "harmony_roman_count_mismatch": "قرأ التطبيق {labels} رقمًا رومانيًا مطبوعًا، بينما وجد {chords} موضعًا تآلفيًا. المطابقة غير مؤكدة، لذلك لا يمكن اعتبار التمرين صحيحًا.",
         "harmony_roman_partial_comparison": "تمت مقارنة {matches} رقمًا بمواضع التآلف. تعذّرت المطابقة الموثوقة لـ{labels} رقم و{chords} موضع تآلف؛ راجعها قبل الاستنتاج.",
         "harmony_roman_match": "تتطابق الأرقام الرومانية وأرقام الانقلاب المطبوعة مع التآلفات والباص المستخرجين. هذا لا يؤكد اجتياز كل قواعد الهارموني.",
@@ -1306,20 +1308,6 @@ def annotate_score_notes(image_bytes, image_positions, enclose_group=False):
         )
     if not marked_positions:
         return None
-    if enclose_group and len(marked_positions) >= 3:
-        xs = [point[0] for point in marked_positions]
-        ys = [point[1] for point in marked_positions]
-        padding = radius * 1.5
-        draw.ellipse(
-            (
-                min(xs) - padding,
-                min(ys) - padding,
-                max(xs) + padding,
-                max(ys) + padding,
-            ),
-            outline=(220, 25, 25, 255),
-            width=max(4, radius // 3),
-        )
     return Image.alpha_composite(base, overlay).convert("RGB"), len(marked_positions)
 
 
@@ -1630,20 +1618,38 @@ def figures_match(written_figure, derived_figure):
         "4/2": {"4/2", "2"},
     }
     normalized = (written_figure or "").replace(" ", "")
-    expected = (derived_figure or "").replace(" ", "")
+    # chord_slice['figure'] includes a display description, for example
+    # '6/3 (first inversion)'. Compare only the figured-bass number.
+    expected_match = re.match(r"^(5/3|6/3|6/4|6/5|4/3|4/2|7|5|6|2)", str(derived_figure or "").replace(" ", ""))
+    expected = expected_match.group(1) if expected_match else (derived_figure or "").replace(" ", "")
     return normalized in aliases.get(expected, {expected})
 
 
-def roman_label_matches_chord(written, chord_slice):
+def roman_label_check(written, chord_slice):
+    """Return match, mismatch, or review when OCR omitted figures or notes."""
     written_roman, written_figure = split_roman_and_figure(written)
     derived_roman = chord_slice.get("roman")
     derived_figure = chord_slice.get("figure")
-    roman_wrong = (
-        not written_roman or not derived_roman
-        or canonical_roman_label(derived_roman) != written_roman
-    )
-    inversion_wrong = bool(written_figure) and not figures_match(written_figure, derived_figure)
-    return not roman_wrong and not inversion_wrong
+    if not written_roman or not derived_roman:
+        return "review"
+    # V and V7 share the same scale degree; the figured bass distinguishes the
+    # seventh chord. OCR often sees the V but misses its small stacked figures.
+    written_degree = written_roman[:-1] if written_roman.endswith("7") else written_roman
+    derived_degree = canonical_roman_label(derived_roman)
+    derived_degree = derived_degree[:-1] if derived_degree.endswith("7") else derived_degree
+    if written_degree != derived_degree:
+        return "mismatch"
+    if written_figure:
+        return "match" if figures_match(written_figure, derived_figure) else "mismatch"
+    figure_match = re.match(r"^(5/3|6/3|6/4|6/5|4/3|4/2|7)", str(derived_figure or ""))
+    if figure_match and figure_match.group(1) != "5/3":
+        return "review"
+    return "match"
+
+
+def roman_label_matches_chord(written, chord_slice):
+    """Compatibility helper for existing UI checks."""
+    return roman_label_check(written, chord_slice) == "match"
 
 
 def match_roman_tokens_to_chords(written_tokens, roman_labels, chord_slices, image_width):
@@ -2245,7 +2251,7 @@ if score_pages:
                     for pair_index, (_, written, chord_slice) in enumerate(roman_pairs)
                     if pair_index < len(roman_labels)
                     and roman_labels[pair_index].get("confidence", 0) >= 0.55
-                    and not roman_label_matches_chord(written, chord_slice)
+                    and roman_label_check(written, chord_slice) == "mismatch"
                 }
                 st.info(tr("harmony_report_note"))
                 if not any(chord_slice["chord"] for chord_slice in chords):
@@ -2311,13 +2317,31 @@ if score_pages:
                             derived_roman = chord_slice.get("roman")
                             derived_figure = chord_slice.get("figure")
                             written_roman, written_figure = split_roman_and_figure(written)
-                            roman_wrong = not written_roman or not derived_roman or canonical_roman_label(derived_roman) != written_roman
-                            inversion_wrong = bool(written_figure) and not figures_match(written_figure, derived_figure)
-                            if roman_wrong or inversion_wrong:
+                            check_status = roman_label_check(written, chord_slice)
+                            if check_status == "review":
+                                if not derived_roman:
+                                    st.warning(tr(
+                                        "harmony_roman_unreadable",
+                                        position=position_index,
+                                        written=written,
+                                    ))
+                                else:
+                                    st.warning(tr(
+                                        "harmony_inversion_uncertain",
+                                        position=position_index,
+                                    ))
+                                continue
+                            if check_status == "mismatch":
                                 derived_text = (
                                     f"{derived_roman} ({derived_figure})"
                                     if derived_roman else "?"
                                 )
+                                roman_wrong = (
+                                    not written_roman or not derived_roman
+                                    or (written_roman[:-1] if written_roman.endswith("7") else written_roman)
+                                    != (canonical_roman_label(derived_roman)[:-1] if canonical_roman_label(derived_roman).endswith("7") else canonical_roman_label(derived_roman))
+                                )
+                                inversion_wrong = bool(written_figure) and not figures_match(written_figure, derived_figure)
                                 message_key = "harmony_inversion_mismatch" if inversion_wrong and not roman_wrong else "harmony_roman_mismatch"
                                 roman_mismatches.append(tr(
                                     message_key,
