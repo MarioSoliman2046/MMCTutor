@@ -1424,42 +1424,64 @@ def roman_annotation_ocr_engine():
 
 
 def read_roman_annotations(image_bytes):
-    """Read likely Roman-numeral labels from the score image in visual order."""
+    """Read small Roman-numeral labels using enlarged full-score and footer scans."""
     try:
         import numpy as np
 
         score_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-        result = roman_annotation_ocr_engine()(np.asarray(score_image))
+        image_width, image_height = score_image.size
+        engine = roman_annotation_ocr_engine()
+        scans = [
+            (
+                score_image.resize((image_width * 2, image_height * 2), Image.Resampling.LANCZOS),
+                0.0,
+                2.0,
+            ),
+        ]
+        footer_y = int(image_height * 0.66)
+        footer = score_image.crop((0, footer_y, image_width, image_height))
+        scans.append((
+            footer.resize((image_width * 3, max(1, footer.height * 3)), Image.Resampling.LANCZOS),
+            float(footer_y),
+            3.0,
+        ))
     except Exception as error:
         return [], f"{type(error).__name__}: {error}"
 
-    boxes = getattr(result, "boxes", None)
-    texts = getattr(result, "txts", None)
-    scores = getattr(result, "scores", None)
-    if boxes is None:
-        boxes = []
-    if texts is None:
-        texts = []
-    if scores is None:
-        scores = []
     labels = []
     roman_pattern = re.compile(r"^(?:VII|VI|IV|III|II|V|I)(?:[°ºø+])?(?:7)?$", re.I)
-    for index, raw_text in enumerate(texts):
-        text = re.sub(r"\s+", "", str(raw_text)).strip(".,;:()[]{}")
-        if not roman_pattern.fullmatch(text):
-            continue
-        confidence = float(scores[index]) if index < len(scores) else 0.0
-        if index >= len(boxes):
-            continue
-        box = boxes[index]
-        center_x = sum(float(point[0]) for point in box) / len(box)
-        center_y = sum(float(point[1]) for point in box) / len(box)
-        labels.append({
-            "label": text,
-            "confidence": confidence,
-            "x": center_x,
-            "y": center_y,
-        })
+    try:
+        for scan_image, y_offset, scale in scans:
+            result = engine(np.asarray(scan_image))
+            boxes = getattr(result, "boxes", None)
+            texts = getattr(result, "txts", None)
+            scores = getattr(result, "scores", None)
+            if boxes is None or texts is None:
+                continue
+            for index, raw_text in enumerate(texts):
+                text = re.sub(r"\s+", "", str(raw_text)).strip(".,;:()[]{}")
+                if not roman_pattern.fullmatch(text) or index >= len(boxes):
+                    continue
+                confidence = float(scores[index]) if scores is not None and index < len(scores) else 0.0
+                box = boxes[index]
+                center_x = sum(float(point[0]) for point in box) / len(box) / scale
+                center_y = y_offset + sum(float(point[1]) for point in box) / len(box) / scale
+                candidate = {
+                    "label": text,
+                    "confidence": confidence,
+                    "x": center_x,
+                    "y": center_y,
+                }
+                duplicate = any(
+                    old["label"] == text
+                    and abs(old["x"] - center_x) < 24
+                    and abs(old["y"] - center_y) < 24
+                    for old in labels
+                )
+                if not duplicate:
+                    labels.append(candidate)
+    except Exception as error:
+        return [], f"{type(error).__name__}: {error}"
 
     # Labels normally share a baseline. Sorting by row first preserves reading
     # order when a score contains more than one system.
