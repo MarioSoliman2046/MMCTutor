@@ -1624,9 +1624,6 @@ def match_roman_tokens_to_chords(written_tokens, roman_labels, chord_slices, ima
         return [], len(written_tokens), len(scored)
     # This notation has one label per chord. Do not compare a partial OCR read
     # to the nearest subset, since that can produce a convincing false error.
-    if len(written_tokens) != len(scored):
-        return [], len(written_tokens), len(scored)
-
     centers = []
     for index, chord_slice in scored:
         positions = chord_slice.get("attack_positions", [])
@@ -2237,9 +2234,9 @@ if score_pages:
                             )
                         if round(chord_slice["beat"], 4) in roman_mismatch_beats:
                             st.markdown(
-                                "<span style='text-decoration: underline; "
-                                "text-decoration-color: #dc2626; text-decoration-thickness: 3px;'>"
-                                f"{html.escape(chord_text)}</span>",
+                                "<div style='display:inline-block; padding-bottom:3px; "
+                                "border-bottom:3px solid #dc2626;'>"
+                                f"{html.escape(chord_text)}</div>",
                                 unsafe_allow_html=True,
                             )
                         else:
