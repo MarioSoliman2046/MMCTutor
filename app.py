@@ -348,6 +348,7 @@ TEXT = {
         "harmony_roman_mismatch": "Possible mismatch at position {position}: the score label is {written}, while the extracted pitches spell {derived}. Check the label and notes.",
         "harmony_roman_unreadable": "Position {position}: the score label is {written}, but the chord could not be identified from the extracted pitches. Review this chord.",
         "harmony_roman_count_mismatch": "The score has {labels} Roman-numeral labels entered, but {chords} chord positions were read. Check the list or the score reading; no label comparison was made.",
+        "harmony_roman_partial_comparison": "Compared {matches} label(s) with chord positions. {labels} label(s) and {chords} chord position(s) could not be paired reliably; review them before drawing a conclusion.",
         "harmony_roman_match": "The entered Roman-numeral sequence matches the chord labels inferred from the notes. Other harmony rules may still need review.",
         "harmony_ocr_unavailable": "Automatic reading of printed Roman numerals was unavailable; enter or correct the labels above to compare them.",
         "confirm_notes": "I checked that the recognized notes match the score.",
@@ -506,6 +507,7 @@ TEXT = {
         "harmony_roman_mismatch": "احتمال عدم تطابق عند الموضع {position}: المكتوب على النوتة {written}، لكن النغمات المستخرجة تكوّن {derived}. راجع الرقم والنغمات.",
         "harmony_roman_unreadable": "الموضع {position}: الرقم المكتوب {written}، لكن تعذّر تحديد التآلف من النغمات المستخرجة. راجع هذا التآلف.",
         "harmony_roman_count_mismatch": "عدد الأرقام الرومانية المدخلة {labels}، بينما قرأ التطبيق {chords} موضعًا تآلفيًا. راجع القائمة أو قراءة النوتة؛ لم تتم المقارنة.",
+        "harmony_roman_partial_comparison": "تمت مقارنة {matches} رقمًا بمواضع التآلف. تعذّرت المطابقة الموثوقة لـ{labels} رقم و{chords} موضع تآلف؛ راجعها قبل الاستنتاج.",
         "harmony_roman_match": "تتطابق الأرقام الرومانية المدخلة مع التآلفات التي استنتجها التطبيق من النغمات. قد تظل قواعد هارموني أخرى بحاجة إلى مراجعة.",
         "harmony_ocr_unavailable": "تعذّرت القراءة الآلية للأرقام الرومانية المطبوعة؛ أدخلها أو صحّحها أعلاه لمقارنتها.",
         "confirm_notes": "راجعت النغمات المستخرجة وتأكدت أنها تطابق النوتة.",
@@ -1472,6 +1474,45 @@ def canonical_roman_label(label):
     return value
 
 
+def match_roman_tokens_to_chords(written_tokens, roman_labels, chord_slices, image_width):
+    """Pair labels with sonorities; use score x-positions when counts differ."""
+    scored = [
+        (index, chord_slice)
+        for index, chord_slice in enumerate(chord_slices, start=1)
+        if chord_slice.get("pitches")
+    ]
+    if len(written_tokens) == len(scored):
+        return [
+            (index, written, chord_slice)
+            for (index, chord_slice), written in zip(scored, written_tokens)
+        ], 0, 0
+
+    if len(written_tokens) != len(roman_labels) or not written_tokens:
+        return [], len(written_tokens), len(scored)
+
+    centers = []
+    for index, chord_slice in scored:
+        positions = chord_slice.get("attack_positions", [])
+        valid_x = [float(position[0]) for position in positions if position]
+        centers.append((index, chord_slice, sum(valid_x) / len(valid_x) if valid_x else None))
+    if not centers or any(label.get("x") is None for label in roman_labels):
+        return [], len(written_tokens), len(scored)
+
+    remaining = list(centers)
+    matches = []
+    distance_limit = max(36.0, image_width * 0.1)
+    for written, label in zip(written_tokens, roman_labels):
+        candidates = [item for item in remaining if item[2] is not None]
+        if not candidates:
+            continue
+        nearest = min(candidates, key=lambda item: abs(item[2] - label["x"]))
+        if abs(nearest[2] - label["x"]) <= distance_limit:
+            matches.append((nearest[0], written, nearest[1]))
+            remaining.remove(nearest)
+
+    return matches, len(written_tokens) - len(matches), len(scored) - len(matches)
+
+
 def analyze_traditional_harmony(events, tonic, mode):
     """Return chord labels, SATB parallel flags, and cautious voice-leading advice."""
     times = sorted({round(event["beat"], 4) for event in events})
@@ -1480,6 +1521,7 @@ def analyze_traditional_harmony(events, tonic, mode):
         pitches = []
         staff_pitches = {"upper": [], "lower": []}
         voice_entries = []
+        attack_positions = []
         note_positions = []
         for event in events:
             onset = event["beat"]
@@ -1501,6 +1543,8 @@ def analyze_traditional_harmony(events, tonic, mode):
                         })
                         positions = event.get(f"{staff}_positions", [])
                         position = positions[index] if index < len(positions) else None
+                        if abs(onset - beat) <= 1e-4 and position is not None:
+                            attack_positions.append(position)
                         note_positions.append((pitch, position))
         chord = recognize_chord(pitches, tonic, mode) if len(set(p % 12 for p in pitches)) >= 3 else None
         bass_pitch = min(staff_pitches["lower"]) if staff_pitches["lower"] else (min(pitches) if pitches else None)
@@ -1523,6 +1567,7 @@ def analyze_traditional_harmony(events, tonic, mode):
                 "upper_pitches": staff_pitches["upper"],
                 "lower_pitches": staff_pitches["lower"],
                 "voice_entries": voice_entries,
+                "attack_positions": attack_positions,
                 "chord": chord,
                 "roman": chord_roman(chord, mode),
                 "label": f"{root_name} {quality_label}",
@@ -1539,6 +1584,7 @@ def analyze_traditional_harmony(events, tonic, mode):
                 "upper_pitches": staff_pitches["upper"],
                 "lower_pitches": staff_pitches["lower"],
                 "voice_entries": voice_entries,
+                "attack_positions": attack_positions,
                 "chord": None,
                 "roman": None,
                 "label": None,
@@ -2061,8 +2107,18 @@ if score_pages:
                     scored_positions = [
                         chord_slice for chord_slice in chords if chord_slice["pitches"]
                     ]
+                    try:
+                        image_width = Image.open(io.BytesIO(file_bytes)).width
+                    except (UnidentifiedImageError, OSError):
+                        image_width = 0
+                    roman_pairs, unmatched_labels, unmatched_chords = match_roman_tokens_to_chords(
+                        written_tokens,
+                        roman_labels,
+                        chords,
+                        image_width,
+                    )
                     roman_mismatch_positions = []
-                    if written_tokens and len(written_tokens) != len(scored_positions):
+                    if written_tokens and not roman_pairs:
                         st.warning(tr(
                             "harmony_roman_count_mismatch",
                             labels=len(written_tokens),
@@ -2070,9 +2126,7 @@ if score_pages:
                         ))
                     elif written_tokens:
                         roman_mismatches = []
-                        for position_index, (written, chord_slice) in enumerate(
-                            zip(written_tokens, scored_positions), start=1
-                        ):
+                        for position_index, written, chord_slice in roman_pairs:
                             derived = chord_slice.get("roman")
                             if not derived or canonical_roman_label(derived) != written:
                                 if derived:
@@ -2107,7 +2161,14 @@ if score_pages:
                                     caption=score_name,
                                     use_container_width=True,
                                 )
-                        else:
+                        if unmatched_labels or unmatched_chords:
+                            st.warning(tr(
+                                "harmony_roman_partial_comparison",
+                                matches=len(roman_pairs),
+                                labels=unmatched_labels,
+                                chords=unmatched_chords,
+                            ))
+                        elif not roman_mismatches:
                             st.info(tr("harmony_roman_match"))
                     elif not roman_ocr_error:
                         st.warning(tr(
