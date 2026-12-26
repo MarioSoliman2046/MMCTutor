@@ -310,7 +310,7 @@ TEXT = {
         "harmony_parallel_note": "Parallel-motion checks run only where four simultaneous notes can be aligned as a SATB texture.",
         "harmony_analyze": "Analyze harmony",
         "harmony_chords_title": "Recognized chords",
-        "harmony_chord_line": "Beat {beat}: {name} — {roman}, {figure}",
+        "harmony_chord_line": "Beat {beat}: {name} — {roman}, {figure}; bass {bass}",
         "harmony_function": "Function: {function}",
         "function_tonic": "tonic (T)",
         "function_predominant": "predominant (PD/S)",
@@ -335,10 +335,15 @@ TEXT = {
         "harmony_cadence_deceptive": "The ending may be a deceptive progression (V–vi).",
         "harmony_cadence_label": "Cadence type",
         "harmony_cadence_none": "No clear cadence was identified.",
-        "harmony_report_note": "This is an initial classroom-style check. Confirm the key and extracted notes; the analyzer does not yet cover every chromatic chord or exception.",
+        "harmony_report_note": "This is a partial automatic check, not a pass certificate. It identifies chords and checks selected parallel perfect intervals; other harmony rules may not have been checked. Verify the extracted notes and review the full score before treating the exercise as correct.",
         "harmony_no_events": "No chord positions were available to analyze.",
         "harmony_clean": "No parallel perfect fifths or octaves were detected in the four-part positions checked.",
         "harmony_review": "Review the highlighted voice-leading positions below.",
+        "harmony_voice_leading": "Voice-leading suggestions",
+        "harmony_common_tone_advice": "Between {from_roman} and {to_roman}, the common tone {note} is not retained at the same pitch. In a standard four-part voicing, consider keeping it in the same voice when practical. This is a style recommendation, not an automatic error.",
+        "harmony_outer_motion_advice": "Between {from_roman} and {to_roman}, the bass and soprano move in the same direction. Consider contrary or oblique motion when it allows smooth, correct voice leading; this is a recommendation, not an automatic error.",
+        "harmony_repeated_bass_note": "A repeated bass note can support a new arrangement of the upper voices. Check that the new chord tones, spacing, doubling, and voice movement are appropriate.",
+        "harmony_roman_note": "The Roman numeral and inversion shown are derived from the selected key and extracted notes. Printed Roman-numeral labels on the score are not checked.",
         "confirm_notes": "I checked that the recognized notes match the score.",
         "confirm_notes_warning": "Please check the extracted notes above before running the analysis.",
         "celebration": "All current checks passed — excellent work!",
@@ -457,7 +462,7 @@ TEXT = {
         "harmony_parallel_note": "فحص التوازي يعمل فقط عندما يمكن مطابقة أربع نغمات متزامنة كأصوات SATB.",
         "harmony_analyze": "حلّل الهارموني",
         "harmony_chords_title": "التآلفات التي تعرّف عليها التطبيق",
-        "harmony_chord_line": "النبضة {beat}: {name} — {roman}، {figure}",
+        "harmony_chord_line": "النبضة {beat}: {name} — {roman}، {figure}؛ الباص {bass}",
         "harmony_function": "الوظيفة: {function}",
         "function_tonic": "تونك (T)",
         "function_predominant": "ما قبل الدومينانت (PD/S)",
@@ -482,10 +487,15 @@ TEXT = {
         "harmony_cadence_deceptive": "قد يكون الختام تتابعًا خادعًا (V–vi).",
         "harmony_cadence_label": "نوع القفلة",
         "harmony_cadence_none": "لم يتعرّف التحليل على قفلة واضحة.",
-        "harmony_report_note": "هذا فحص أولي على نمط تمارين الجامعة. تأكد من المفتاح والنغمات المقروءة؛ فالتحليل لا يغطي بعد كل التآلفات الكروماتية والاستثناءات.",
+        "harmony_report_note": "هذا فحص آلي جزئي، وليس شهادة بأن التمرين صحيح. يتعرّف على التآلفات ويفحص بعض الخامسات والأوكتافات المتوازية؛ وقد لا يفحص قواعد هارموني أخرى. تأكد من النغمات المقروءة وراجع النوتة كاملة قبل اعتبار التمرين صحيحًا.",
         "harmony_no_events": "لا توجد مواضع تآلفية كافية لتحليلها.",
         "harmony_clean": "لم يُكتشف توازٍ في الخامسات أو الأوكتافات التامة في المواضع الرباعية التي فُحصت.",
         "harmony_review": "راجع مواضع قيادة الأصوات الموضحة أدناه.",
+        "harmony_voice_leading": "اقتراحات لقيادة الأصوات",
+        "harmony_common_tone_advice": "بين {from_roman} و{to_roman}، لم تُثبَّت النغمة المشتركة {note} على الطبقة نفسها. في التوزيع الرباعي المعتاد، جرّب إبقاءها في الصوت نفسه متى كان ذلك عمليًا. هذا اقتراح أسلوبي وليس خطأً آليًا مؤكدًا.",
+        "harmony_outer_motion_advice": "بين {from_roman} و{to_roman}، تحرك الباص والسوبرانو في الاتجاه نفسه. فكّر في الحركة العكسية أو المائلة إذا حققت قيادة سلسة وصحيحة للأصوات؛ هذا اقتراح وليس خطأً مؤكدًا.",
+        "harmony_repeated_bass_note": "يمكن أن تبقى نغمة الباص نفسها بينما يتغير توزيع الأصوات العليا. راجع صحة نغمات التآلف والمسافات والمضاعفة وحركة الأصوات.",
+        "harmony_roman_note": "الرقم الروماني والانقلاب المعروضان محسوبان من السلم المختار والنغمات المستخرجة. لا يفحص التطبيق حاليًا الأرقام الرومانية المكتوبة على صورة النوتة.",
         "confirm_notes": "راجعت النغمات المستخرجة وتأكدت أنها تطابق النوتة.",
         "confirm_notes_warning": "راجع النغمات المستخرجة أعلاه قبل تشغيل التحليل.",
         "celebration": "اجتاز التمرين جميع الفحوص الحالية — أحسنت!",
@@ -948,7 +958,7 @@ def parse_musicxml(xml_text):
     if not parts:
         raise ValueError("EMPTY_MUSICXML")
 
-    for part in parts:
+    for part_index, part in enumerate(parts):
         part_offset = 0.0
         for measure in part.findall("measure"):
             cursor = 0.0
@@ -1008,10 +1018,12 @@ def parse_musicxml(xml_text):
                         if pitch is not None:
                             midi = pitch_to_midi(pitch)
                             staff = int(child.findtext("staff", "1"))
+                            voice_number = child.findtext("voice", "1")
                             events.append({
                                 "beat": part_offset + onset,
                                 "duration_beats": max(duration, 0.25),
                                 "staff": staff,
+                                "voice_id": f"{part_index}:{voice_number}",
                                 "midi": midi,
                                 "name": midi_name(midi),
                                 "image_position": image_position,
@@ -1050,12 +1062,15 @@ def parse_musicxml(xml_text):
             "lower_durations": [],
             "upper_positions": [],
             "lower_positions": [],
+            "upper_voice_ids": [],
+            "lower_voice_ids": [],
             "durations": [],
         })
         voice = "upper" if event["staff"] == 1 else "lower"
         grouped[key][voice].append(event["midi"])
         grouped[key][f"{voice}_durations"].append(event["duration_beats"])
         grouped[key][f"{voice}_positions"].append(event.get("image_position"))
+        grouped[key][f"{voice}_voice_ids"].append(event.get("voice_id"))
         grouped[key]["durations"].append(event["duration_beats"])
 
     output = []
@@ -1068,6 +1083,8 @@ def parse_musicxml(xml_text):
             "lower_durations": event["lower_durations"],
             "upper_positions": event["upper_positions"],
             "lower_positions": event["lower_positions"],
+            "upper_voice_ids": event["upper_voice_ids"],
+            "lower_voice_ids": event["lower_voice_ids"],
             "duration_beats": max(event["durations"] or [1.0]),
         })
     return output, tempo, first_meter, score_beats
@@ -1366,8 +1383,9 @@ def chord_roman(chord, mode):
     return numeral
 
 
-def chord_inversion(chord, pitches):
-    bass_interval = (min(pitches) % 12 - chord["root"]) % 12
+def chord_inversion(chord, pitches, bass_pitch=None):
+    bass_pitch = min(pitches) if bass_pitch is None else bass_pitch
+    bass_interval = (bass_pitch % 12 - chord["root"]) % 12
     if chord["quality"].endswith("seventh"):
         if bass_interval in (3, 4):
             return tr("first_inversion"), "6/5"
@@ -1384,11 +1402,13 @@ def chord_inversion(chord, pitches):
 
 
 def analyze_traditional_harmony(events, tonic, mode):
-    """Return cautious chord labels and SATB parallel-motion flags from a score."""
+    """Return chord labels, SATB parallel flags, and cautious voice-leading advice."""
     times = sorted({round(event["beat"], 4) for event in events})
     slices = []
     for beat in times:
         pitches = []
+        staff_pitches = {"upper": [], "lower": []}
+        voice_entries = []
         note_positions = []
         for event in events:
             onset = event["beat"]
@@ -1400,15 +1420,24 @@ def analyze_traditional_harmony(events, tonic, mode):
                     duration = durations[index] if index < len(durations) else event["duration_beats"]
                     if onset + duration > beat + 1e-5:
                         pitches.append(pitch)
+                        staff_pitches[staff].append(pitch)
+                        voice_ids = event.get(f"{staff}_voice_ids", [])
+                        voice_id = voice_ids[index] if index < len(voice_ids) else None
+                        voice_entries.append({
+                            "staff": staff,
+                            "voice_id": voice_id,
+                            "pitch": pitch,
+                        })
                         positions = event.get(f"{staff}_positions", [])
                         position = positions[index] if index < len(positions) else None
                         note_positions.append((pitch, position))
         chord = recognize_chord(pitches, tonic, mode) if len(set(p % 12 for p in pitches)) >= 3 else None
+        bass_pitch = min(staff_pitches["lower"]) if staff_pitches["lower"] else (min(pitches) if pitches else None)
         if chord:
             quality_key = "quality_" + chord["quality"].replace(" ", "_").replace("-", "_")
             quality_label = tr(quality_key)
             root_name = PITCH_NAMES[chord["root"]]
-            inversion_label, figure = chord_inversion(chord, pitches)
+            inversion_label, figure = chord_inversion(chord, pitches, bass_pitch)
             if chord["degree"] is None:
                 function = "function_unknown"
             elif chord["degree"] in (0, 2, 5):
@@ -1420,21 +1449,95 @@ def analyze_traditional_harmony(events, tonic, mode):
             slices.append({
                 "beat": beat,
                 "pitches": pitches,
+                "upper_pitches": staff_pitches["upper"],
+                "lower_pitches": staff_pitches["lower"],
+                "voice_entries": voice_entries,
                 "chord": chord,
                 "roman": chord_roman(chord, mode),
                 "label": f"{root_name} {quality_label}",
                 "figure": f"{figure} ({inversion_label})",
                 "function": function,
+                "bass_pitch": bass_pitch,
+                "bass_name": midi_name(bass_pitch) if bass_pitch is not None else "?",
                 "note_positions": sorted(note_positions, key=lambda item: item[0], reverse=True),
             })
         else:
             slices.append({
                 "beat": beat,
                 "pitches": pitches,
+                "upper_pitches": staff_pitches["upper"],
+                "lower_pitches": staff_pitches["lower"],
+                "voice_entries": voice_entries,
                 "chord": None,
                 "roman": None,
                 "label": None,
+                "bass_pitch": bass_pitch,
+                "bass_name": midi_name(bass_pitch) if bass_pitch is not None else "?",
                 "note_positions": sorted(note_positions, key=lambda item: item[0], reverse=True),
+            })
+
+    voice_leading_advice = []
+    for previous, current in zip(slices, slices[1:]):
+        previous_chord = previous.get("chord")
+        current_chord = current.get("chord")
+        if not previous_chord or not current_chord:
+            continue
+
+        previous_degree = previous_chord.get("degree")
+        current_degree = current_chord.get("degree")
+        common_pitch_class = None
+        if (previous_degree, current_degree) in ((0, 3), (3, 0)):
+            common_pitch_class = tonic % 12
+        elif (previous_degree, current_degree) in ((0, 4), (4, 0)):
+            common_pitch_class = (tonic + 7) % 12
+
+        if common_pitch_class is not None:
+            previous_has_common_tone = any(
+                pitch % 12 == common_pitch_class for pitch in previous["pitches"]
+            )
+            current_has_common_tone = any(
+                pitch % 12 == common_pitch_class for pitch in current["pitches"]
+            )
+            retained_at_same_pitch = any(
+                pitch == other_pitch
+                for pitch in previous["pitches"]
+                for other_pitch in current["pitches"]
+                if pitch % 12 == common_pitch_class
+            )
+            if previous_has_common_tone and current_has_common_tone and not retained_at_same_pitch:
+                voice_leading_advice.append({
+                    "kind": "common_tone",
+                    "from_roman": previous["roman"],
+                    "to_roman": current["roman"],
+                    "note": PITCH_NAMES[common_pitch_class],
+                    "beat": round(current["beat"], 2),
+                })
+
+        # Contrary/oblique motion is a preference in this context, not a hard rule.
+        if (previous_degree, current_degree) in ((3, 4), (4, 3)):
+            previous_upper = previous.get("upper_pitches", [])
+            current_upper = current.get("upper_pitches", [])
+            if previous.get("bass_pitch") is not None and current.get("bass_pitch") is not None and previous_upper and current_upper:
+                bass_motion = current["bass_pitch"] - previous["bass_pitch"]
+                soprano_motion = max(current_upper) - max(previous_upper)
+                if bass_motion and soprano_motion and bass_motion * soprano_motion > 0:
+                    voice_leading_advice.append({
+                        "kind": "outer_motion",
+                        "from_roman": previous["roman"],
+                        "to_roman": current["roman"],
+                        "beat": round(current["beat"], 2),
+                    })
+
+        if (
+            previous.get("bass_pitch") is not None
+            and previous.get("bass_pitch") == current.get("bass_pitch")
+            and sorted(previous["pitches"]) != sorted(current["pitches"])
+        ):
+            voice_leading_advice.append({
+                "kind": "repeated_bass",
+                "from_roman": previous["roman"],
+                "to_roman": current["roman"],
+                "beat": round(current["beat"], 2),
             })
 
     parallel_findings = []
@@ -1479,7 +1582,7 @@ def analyze_traditional_harmony(events, tonic, mode):
             ending = "harmony_cadence_deceptive"
     if ending is None and known and known[-1]["chord"]["degree"] == 4:
         ending = "harmony_cadence_half"
-    return slices, parallel_findings, ending
+    return slices, parallel_findings, ending, voice_leading_advice
 
 
 def piano_note(freq, duration, sample_rate):
@@ -1805,24 +1908,21 @@ if score_pages:
                 if not notes_confirmed:
                     st.warning(tr("confirm_notes_warning"))
                 else:
-                    chords, parallel_findings, ending = analyze_traditional_harmony(
+                    chords, parallel_findings, ending, voice_leading_advice = analyze_traditional_harmony(
                         events, tonic, harmony_mode
                     )
                     st.session_state.setdefault("harmony_reports_v2", {})[digest] = (
-                        selected_harmony_key, chords, parallel_findings, ending
+                        selected_harmony_key, chords, parallel_findings, ending,
+                        voice_leading_advice,
                     )
-                    if (
-                        chords
-                        and all(chord_slice["chord"] is not None for chord_slice in chords)
-                        and not parallel_findings
-                    ):
-                        st.success(tr("celebration"))
-                        st.balloons()
-                        play_hidden_audio(synthesize_victory_jingle())
 
             harmony_report = st.session_state.get("harmony_reports_v2", {}).get(digest)
-            if harmony_report and harmony_report[0] == selected_harmony_key:
-                _, chords, parallel_findings, ending = harmony_report
+            if (
+                harmony_report
+                and len(harmony_report) == 5
+                and harmony_report[0] == selected_harmony_key
+            ):
+                _, chords, parallel_findings, ending, voice_leading_advice = harmony_report
                 chat_context["harmony_analysis"] = {
                     "chords": [
                         {
@@ -1835,6 +1935,7 @@ if score_pages:
                         if chord_slice["chord"] is not None
                     ],
                     "parallel_warnings": parallel_findings,
+                    "voice_leading_advice": voice_leading_advice,
                     "ending": ending,
                 }
                 st.info(tr("harmony_report_note"))
@@ -1853,6 +1954,7 @@ if score_pages:
                                 name=chord_slice["label"],
                                 roman=chord_slice["roman"],
                                 figure=chord_slice["figure"],
+                                bass=chord_slice["bass_name"],
                             )
                         st.write(chord_text)
                         if chord_slice["chord"] is not None:
@@ -1860,6 +1962,26 @@ if score_pages:
                                 "harmony_function",
                                 function=tr(chord_slice["function"]),
                             ))
+                    st.caption(tr("harmony_roman_note"))
+                    if voice_leading_advice:
+                        st.subheader(tr("harmony_voice_leading"))
+                        for advice in voice_leading_advice:
+                            if advice["kind"] == "common_tone":
+                                advice_text = tr(
+                                    "harmony_common_tone_advice",
+                                    from_roman=advice["from_roman"],
+                                    to_roman=advice["to_roman"],
+                                    note=advice["note"],
+                                )
+                            elif advice["kind"] == "outer_motion":
+                                advice_text = tr(
+                                    "harmony_outer_motion_advice",
+                                    from_roman=advice["from_roman"],
+                                    to_roman=advice["to_roman"],
+                                )
+                            else:
+                                advice_text = tr("harmony_repeated_bass_note")
+                            st.info(advice_text)
                     st.caption(tr("harmony_parallel_note"))
                     if parallel_findings:
                         st.warning(tr("harmony_review"))
