@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import html
 import io
 import json
 import os
@@ -1433,6 +1434,7 @@ def read_roman_annotations(image_bytes):
     """Read printed Roman numerals and nearby inversion figures from a score."""
     try:
         import numpy as np
+        from PIL import ImageEnhance, ImageOps
 
         score_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         image_width, image_height = score_image.size
@@ -1451,6 +1453,20 @@ def read_roman_annotations(image_bytes):
             float(footer_y),
             3.0,
         ))
+        # Enlarge the lower score area: printed Roman numerals are often too
+        # small for text detection when the complete page is scanned at once.
+        detail_scale = min(4.0, max(1.5, 5000.0 / max(image_width, 1)))
+        for crop_start in (0.56, 0.70):
+            crop_y = int(image_height * crop_start)
+            detail = score_image.crop((0, crop_y, image_width, image_height))
+            gray = ImageOps.autocontrast(detail.convert("L"))
+            enlarged = gray.resize(
+                (max(1, int(image_width * detail_scale)), max(1, int(detail.height * detail_scale))),
+                Image.Resampling.LANCZOS,
+            )
+            scans.append((ImageEnhance.Contrast(enlarged).enhance(1.5).convert("RGB"), float(crop_y), detail_scale))
+            binary = enlarged.point(lambda value: 255 if value > 175 else 0).convert("RGB")
+            scans.append((binary, float(crop_y), detail_scale))
     except Exception as error:
         return [], f"{type(error).__name__}: {error}"
 
@@ -1585,6 +1601,18 @@ def figures_match(written_figure, derived_figure):
     return normalized in aliases.get(expected, {expected})
 
 
+def roman_label_matches_chord(written, chord_slice):
+    written_roman, written_figure = split_roman_and_figure(written)
+    derived_roman = chord_slice.get("roman")
+    derived_figure = chord_slice.get("figure")
+    roman_wrong = (
+        not written_roman or not derived_roman
+        or canonical_roman_label(derived_roman) != written_roman
+    )
+    inversion_wrong = bool(written_figure) and not figures_match(written_figure, derived_figure)
+    return not roman_wrong and not inversion_wrong
+
+
 def match_roman_tokens_to_chords(written_tokens, roman_labels, chord_slices, image_width):
     """Pair printed labels with the nearest chord column on the score image."""
     scored = [
@@ -1594,14 +1622,23 @@ def match_roman_tokens_to_chords(written_tokens, roman_labels, chord_slices, ima
     ]
     if len(written_tokens) != len(roman_labels) or not written_tokens:
         return [], len(written_tokens), len(scored)
+    # This notation has one label per chord. Do not compare a partial OCR read
+    # to the nearest subset, since that can produce a convincing false error.
+    if len(written_tokens) != len(scored):
+        return [], len(written_tokens), len(scored)
 
     centers = []
     for index, chord_slice in scored:
         positions = chord_slice.get("attack_positions", [])
         valid_x = [float(position[0]) for position in positions if position]
         centers.append((index, chord_slice, sum(valid_x) / len(valid_x) if valid_x else None))
-    if not centers or any(label.get("x") is None for label in roman_labels):
+    if not centers:
         return [], len(written_tokens), len(scored)
+    if any(label.get("x") is None for label in roman_labels):
+        return [
+            (index, written, chord_slice)
+            for (index, chord_slice), written in zip(scored, written_tokens)
+        ], 0, 0
 
     remaining = list(centers)
     matches = []
@@ -2164,6 +2201,22 @@ if score_pages:
                     "voice_leading_advice": voice_leading_advice,
                     "ending": ending,
                 }
+                written_tokens = [item["label"] for item in roman_labels]
+                scored_positions = [chord_slice for chord_slice in chords if chord_slice["pitches"]]
+                try:
+                    image_width = Image.open(io.BytesIO(file_bytes)).width
+                except (UnidentifiedImageError, OSError):
+                    image_width = 0
+                roman_pairs, unmatched_labels, unmatched_chords = match_roman_tokens_to_chords(
+                    written_tokens, roman_labels, chords, image_width
+                )
+                roman_mismatch_beats = {
+                    round(chord_slice["beat"], 4)
+                    for pair_index, (_, written, chord_slice) in enumerate(roman_pairs)
+                    if pair_index < len(roman_labels)
+                    and roman_labels[pair_index].get("confidence", 0) >= 0.55
+                    and not roman_label_matches_chord(written, chord_slice)
+                }
                 st.info(tr("harmony_report_note"))
                 if not any(chord_slice["chord"] for chord_slice in chords):
                     st.warning(tr("harmony_no_events"))
@@ -2182,7 +2235,15 @@ if score_pages:
                                 figure=chord_slice["figure"],
                                 bass=chord_slice["bass_name"],
                             )
-                        st.write(chord_text)
+                        if round(chord_slice["beat"], 4) in roman_mismatch_beats:
+                            st.markdown(
+                                "<span style='text-decoration: underline; "
+                                "text-decoration-color: #dc2626; text-decoration-thickness: 3px;'>"
+                                f"{html.escape(chord_text)}</span>",
+                                unsafe_allow_html=True,
+                            )
+                        else:
+                            st.write(chord_text)
                         if chord_slice["chord"] is not None:
                             st.caption(tr(
                                 "harmony_function",
@@ -2196,20 +2257,6 @@ if score_pages:
                         "harmony_ocr_read_labels",
                         labels=ocr_sequence or tr("harmony_ocr_no_labels"),
                     ))
-                    written_tokens = [item["label"] for item in roman_labels]
-                    scored_positions = [
-                        chord_slice for chord_slice in chords if chord_slice["pitches"]
-                    ]
-                    try:
-                        image_width = Image.open(io.BytesIO(file_bytes)).width
-                    except (UnidentifiedImageError, OSError):
-                        image_width = 0
-                    roman_pairs, unmatched_labels, unmatched_chords = match_roman_tokens_to_chords(
-                        written_tokens,
-                        roman_labels,
-                        chords,
-                        image_width,
-                    )
                     roman_mismatch_positions = []
                     if roman_ocr_error:
                         st.warning(tr("harmony_ocr_unavailable"))
@@ -2227,18 +2274,14 @@ if score_pages:
                             label for label in roman_labels
                             if label.get("confidence", 0) < 0.55
                         ]
-                        for position_index, written, chord_slice in roman_pairs:
-                            written_roman, written_figure = split_roman_and_figure(written)
+                        for pair_index, (position_index, written, chord_slice) in enumerate(roman_pairs):
+                            if pair_index < len(roman_labels) and roman_labels[pair_index].get("confidence", 0) < 0.55:
+                                continue
                             derived_roman = chord_slice.get("roman")
                             derived_figure = chord_slice.get("figure")
-                            roman_wrong = (
-                                not written_roman or not derived_roman
-                                or canonical_roman_label(derived_roman) != written_roman
-                            )
-                            inversion_wrong = (
-                                bool(written_figure)
-                                and not figures_match(written_figure, derived_figure)
-                            )
+                            written_roman, written_figure = split_roman_and_figure(written)
+                            roman_wrong = not written_roman or not derived_roman or canonical_roman_label(derived_roman) != written_roman
+                            inversion_wrong = bool(written_figure) and not figures_match(written_figure, derived_figure)
                             if roman_wrong or inversion_wrong:
                                 derived_text = (
                                     f"{derived_roman} ({derived_figure})"
